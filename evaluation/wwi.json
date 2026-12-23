@@ -1,0 +1,146 @@
+{
+  "name": "WideWorldImporters -> WideWorldImportersDW",
+  "domain": "Wholesale / distribution",
+  "schema": "../tests/fixtures/wwi_schema.json",
+  "notes": "Answer key from Microsoft's WideWorldImportersDW (MIT sample). Archive tables are history copies and are not part of the comparison.",
+  "tables": {
+    "Cities": {"kind": "dimension", "dw_table": "Dimension.City"},
+    "Countries": {"kind": "dimension"},
+    "Customers": {"kind": "dimension", "dw_table": "Dimension.Customer"},
+    "DeliveryMethods": {"kind": "dimension"},
+    "PaymentMethods": {"kind": "dimension", "dw_table": "Dimension.Payment Method"},
+    "People": {"kind": "dimension", "dw_table": "Dimension.Employee"},
+    "StateProvinces": {"kind": "dimension"},
+    "StockItems": {"kind": "dimension", "dw_table": "Dimension.Stock Item"},
+    "Suppliers": {"kind": "dimension", "dw_table": "Dimension.Supplier"},
+    "TransactionTypes": {"kind": "dimension", "dw_table": "Dimension.Transaction Type"},
+    "BuyingGroups": {"kind": "dimension"},
+    "CustomerCategories": {"kind": "dimension"},
+    "SupplierCategories": {"kind": "dimension"},
+    "Colors": {"kind": "dimension"},
+    "PackageTypes": {"kind": "dimension"},
+    "StockGroups": {"kind": "dimension"},
+    "InvoiceLines": {"kind": "fact", "dw_table": "Fact.Sale"},
+    "OrderLines": {"kind": "fact", "dw_table": "Fact.Order"},
+    "PurchaseOrderLines": {"kind": "fact", "dw_table": "Fact.Purchase"},
+    "StockItemTransactions": {"kind": "fact", "dw_table": "Fact.Movement"},
+    "StockItemHoldings": {"kind": "fact", "dw_table": "Fact.Stock Holding"},
+    "CustomerTransactions": {"kind": "fact", "dw_table": "Fact.Transaction"},
+    "SupplierTransactions": {"kind": "fact", "dw_table": "Fact.Transaction"},
+    "StockItemStockGroups": {"kind": "bridge"}
+  },
+  "header_lines": [
+    ["PurchaseOrders", "PurchaseOrderLines"],
+    ["Invoices", "InvoiceLines"],
+    ["Orders", "OrderLines"]
+  ],
+  "facts": {
+    "InvoiceLines": {
+      "grain": ["InvoiceLineID"],
+      "measures_additivity": {
+        "Quantity": "additive",
+        "UnitPrice": "non_additive",
+        "TaxRate": "non_additive",
+        "TaxAmount": "additive",
+        "LineProfit": "additive",
+        "ExtendedPrice": "additive"
+      },
+      "links": {
+        "Customers": 2,
+        "DeliveryMethods": 1,
+        "People": 4,
+        "StockItems": 1,
+        "PackageTypes": 1
+      }
+    },
+    "OrderLines": {
+      "grain": ["OrderLineID"],
+      "measures_additivity": {
+        "Quantity": "additive",
+        "UnitPrice": "non_additive",
+        "TaxRate": "non_additive",
+        "PickedQuantity": "additive"
+      },
+      "links": {
+        "Customers": 1,
+        "People": 3,
+        "StockItems": 1,
+        "PackageTypes": 1
+      }
+    },
+    "PurchaseOrderLines": {
+      "grain": ["PurchaseOrderLineID"],
+      "measures_additivity": {
+        "ExpectedUnitPricePerOuter": "non_additive"
+      },
+      "links": {
+        "Suppliers": 1,
+        "DeliveryMethods": 1,
+        "People": 1,
+        "StockItems": 1,
+        "PackageTypes": 1
+      }
+    },
+    "CustomerTransactions": {
+      "grain": ["CustomerTransactionID"],
+      "measures_additivity": {
+        "AmountExcludingTax": "additive",
+        "TaxAmount": "additive",
+        "TransactionAmount": "additive",
+        "OutstandingBalance": "semi_additive"
+      },
+      "links": {
+        "Customers": 1,
+        "TransactionTypes": 1,
+        "PaymentMethods": 1
+      }
+    },
+    "SupplierTransactions": {
+      "grain": ["SupplierTransactionID"],
+      "measures_additivity": {
+        "AmountExcludingTax": "additive",
+        "TaxAmount": "additive",
+        "TransactionAmount": "additive",
+        "OutstandingBalance": "semi_additive"
+      },
+      "links": {
+        "Suppliers": 1,
+        "TransactionTypes": 1,
+        "PaymentMethods": 1
+      }
+    },
+    "StockItemTransactions": {
+      "grain": ["StockItemTransactionID"],
+      "measures_additivity": {
+        "Quantity": "additive"
+      },
+      "links": {
+        "StockItems": 1,
+        "TransactionTypes": 1,
+        "Customers": 1,
+        "Suppliers": 1
+      }
+    },
+    "StockItemHoldings": {
+      "grain": ["StockItemID"],
+      "measures_additivity": {
+        "QuantityOnHand": "semi_additive",
+        "LastStocktakeQuantity": "semi_additive",
+        "LastCostPrice": "non_additive"
+      },
+      "links": {
+        "StockItems": 1
+      }
+    }
+  },
+  "conformed_dimensions": {
+    "Customers": ["InvoiceLines", "OrderLines", "CustomerTransactions", "StockItemTransactions"],
+    "People": ["InvoiceLines", "OrderLines", "PurchaseOrderLines"],
+    "StockItems": ["InvoiceLines", "OrderLines", "PurchaseOrderLines", "StockItemTransactions", "StockItemHoldings"],
+    "TransactionTypes": ["CustomerTransactions", "SupplierTransactions", "StockItemTransactions"],
+    "PaymentMethods": ["CustomerTransactions", "SupplierTransactions"],
+    "Suppliers": ["PurchaseOrderLines", "SupplierTransactions", "StockItemTransactions"],
+    "DeliveryMethods": ["InvoiceLines", "PurchaseOrderLines"],
+    "PackageTypes": ["InvoiceLines", "OrderLines", "PurchaseOrderLines"]
+  }
+}

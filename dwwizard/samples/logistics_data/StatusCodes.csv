@@ -1,0 +1,5 @@
+StatusCd,StatusDesc
+O,Open
+S,Shipped
+D,Delivered
+C,Cancelled

@@ -1,0 +1,77 @@
+{
+  "version": "1.0",
+  "status": "proposed; calibrate weights with expert reviewers",
+  "weights": {
+    "fact_table_identification": 0.15,
+    "dimension_identification": 0.1,
+    "grain_accuracy": 0.2,
+    "measure_identification": 0.1,
+    "measure_additivity": 0.1,
+    "relationship_bridge_accuracy": 0.1,
+    "date_role_accuracy": 0.05,
+    "scd_recommendation": 0.05,
+    "schema_validity": 0.1,
+    "evidence_uncertainty_quality": 0.05
+  },
+  "metrics": [
+    {
+      "name": "fact_table_identification",
+      "metric": "table-level precision/recall/F1",
+      "notes": "Score transaction, periodic, accumulating, factless, and current-state separately."
+    },
+    {
+      "name": "dimension_identification",
+      "metric": "table-level precision/recall/F1",
+      "notes": "Separate conformed and role-playing dimensions."
+    },
+    {
+      "name": "grain_accuracy",
+      "metric": "expert semantic agreement",
+      "notes": "Highest weight; same business event and uniqueness semantics required."
+    },
+    {
+      "name": "measure_identification",
+      "metric": "precision/recall/F1",
+      "notes": "Do not mistake IDs, rates, or degenerate dimensions for additive measures."
+    },
+    {
+      "name": "measure_additivity",
+      "metric": "accuracy and macro-F1",
+      "notes": "Additive, semi-additive, non-additive, and unknown."
+    },
+    {
+      "name": "relationship_bridge_accuracy",
+      "metric": "edge precision/recall and bridge classification",
+      "notes": "Penalize fanout joins and unsupported allocation."
+    },
+    {
+      "name": "date_role_accuracy",
+      "metric": "role precision/recall",
+      "notes": "Score role-playing date keys separately."
+    },
+    {
+      "name": "scd_recommendation",
+      "metric": "expert agreement",
+      "notes": "Unknown is valid when historical evidence is missing."
+    },
+    {
+      "name": "schema_validity",
+      "metric": "JSON Schema and referential checks",
+      "notes": "Check references, grain declaration, and uniqueness."
+    },
+    {
+      "name": "evidence_uncertainty_quality",
+      "metric": "blinded expert rubric",
+      "notes": "Reward traceable evidence, assumptions, alternatives, and abstention."
+    }
+  ],
+  "protocol": [
+    "Freeze source version, DB engine, sample size, profile config, prompt, model, quantization, and decoding.",
+    "Split by database/domain, not random tables.",
+    "Compare rules-only, LLM-only, and hybrid.",
+    "Repeat model runs at least three times.",
+    "Blind reviewers to model identity.",
+    "Report per-domain metrics and confidence calibration.",
+    "Keep under-specified labels as unknown."
+  ]
+}

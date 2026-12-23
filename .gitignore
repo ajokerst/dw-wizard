@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+build/
+dist/
+node_modules/
+*.tsbuildinfo
+.env
+config.toml
+*.log
+*.dwwizard.json
+*.zip
+missing_rows*

@@ -1,0 +1,4848 @@
+{
+  "note": "Table metadata of Microsoft's AdventureWorks2022 sample (microsoft/sql-server-samples, MIT). Read live from SQL Server 2025 on 2026-12-20. Metadata only.",
+  "schema": {
+    "tables": [
+      {
+        "source": "adventureworks",
+        "schema_name": "dbo",
+        "name": "AWBuildVersion",
+        "columns": [
+          {
+            "name": "SystemInformationID",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Database Version",
+            "data_type": "nvarchar(25)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "VersionDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "dbo",
+        "name": "DatabaseLog",
+        "columns": [
+          {
+            "name": "DatabaseLogID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "PostTime",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "DatabaseUser",
+            "data_type": "nvarchar(128)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Event",
+            "data_type": "nvarchar(128)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "Schema",
+            "data_type": "nvarchar(128)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "Object",
+            "data_type": "nvarchar(128)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "TSQL",
+            "data_type": "nvarchar(max)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "XmlEvent",
+            "data_type": "xml",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "dbo",
+        "name": "ErrorLog",
+        "columns": [
+          {
+            "name": "ErrorLogID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ErrorTime",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "UserName",
+            "data_type": "nvarchar(128)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ErrorNumber",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ErrorSeverity",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ErrorState",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "ErrorProcedure",
+            "data_type": "nvarchar(126)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ErrorLine",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ErrorMessage",
+            "data_type": "nvarchar(4000)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "HumanResources",
+        "name": "Department",
+        "columns": [
+          {
+            "name": "DepartmentID",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "GroupName",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "HumanResources",
+        "name": "Employee",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Person",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "NationalIDNumber",
+            "data_type": "nvarchar(15)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "LoginID",
+            "data_type": "nvarchar(256)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "OrganizationNode",
+            "data_type": "hierarchyid",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "OrganizationLevel",
+            "data_type": "smallint",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "JobTitle",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "BirthDate",
+            "data_type": "date",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "MaritalStatus",
+            "data_type": "nchar(1)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "Gender",
+            "data_type": "nchar(1)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "HireDate",
+            "data_type": "date",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "SalariedFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          },
+          {
+            "name": "VacationHours",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 12
+          },
+          {
+            "name": "SickLeaveHours",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 13
+          },
+          {
+            "name": "CurrentFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 14
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 15
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 16
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "HumanResources",
+        "name": "EmployeeDepartmentHistory",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Employee",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "DepartmentID",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Department",
+              "ref_column": "DepartmentID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ShiftID",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Shift",
+              "ref_column": "ShiftID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "StartDate",
+            "data_type": "date",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "EndDate",
+            "data_type": "date",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "HumanResources",
+        "name": "EmployeePayHistory",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Employee",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "RateChangeDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "Rate",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "PayFrequency",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "HumanResources",
+        "name": "JobCandidate",
+        "columns": [
+          {
+            "name": "JobCandidateID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Employee",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "Resume",
+            "data_type": "xml",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "HumanResources",
+        "name": "Shift",
+        "columns": [
+          {
+            "name": "ShiftID",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "StartTime",
+            "data_type": "time",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "EndTime",
+            "data_type": "time",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "Address",
+        "columns": [
+          {
+            "name": "AddressID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "AddressLine1",
+            "data_type": "nvarchar(60)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "AddressLine2",
+            "data_type": "nvarchar(60)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "City",
+            "data_type": "nvarchar(30)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "StateProvinceID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "StateProvince",
+              "ref_column": "StateProvinceID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 5
+          },
+          {
+            "name": "PostalCode",
+            "data_type": "nvarchar(15)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "SpatialLocation",
+            "data_type": "geography",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "AddressType",
+        "columns": [
+          {
+            "name": "AddressTypeID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "BusinessEntity",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "BusinessEntityAddress",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "BusinessEntity",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "AddressID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Address",
+              "ref_column": "AddressID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "AddressTypeID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "AddressType",
+              "ref_column": "AddressTypeID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "BusinessEntityContact",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "BusinessEntity",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "PersonID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Person",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ContactTypeID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "ContactType",
+              "ref_column": "ContactTypeID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "ContactType",
+        "columns": [
+          {
+            "name": "ContactTypeID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "CountryRegion",
+        "columns": [
+          {
+            "name": "CountryRegionCode",
+            "data_type": "nvarchar(3)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "EmailAddress",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Person",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "EmailAddressID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "EmailAddress",
+            "data_type": "nvarchar(50)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "Password",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Person",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "PasswordHash",
+            "data_type": "varchar(128)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "PasswordSalt",
+            "data_type": "varchar(10)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "Person",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "BusinessEntity",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "PersonType",
+            "data_type": "nchar(2)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "NameStyle",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Title",
+            "data_type": "nvarchar(8)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "FirstName",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "MiddleName",
+            "data_type": "nvarchar(50)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "LastName",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "Suffix",
+            "data_type": "nvarchar(10)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "EmailPromotion",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "AdditionalContactInfo",
+            "data_type": "xml",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "Demographics",
+            "data_type": "xml",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 12
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 13
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "PersonPhone",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Person",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "PhoneNumber",
+            "data_type": "nvarchar(25)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "PhoneNumberTypeID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "PhoneNumberType",
+              "ref_column": "PhoneNumberTypeID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "PhoneNumberType",
+        "columns": [
+          {
+            "name": "PhoneNumberTypeID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Person",
+        "name": "StateProvince",
+        "columns": [
+          {
+            "name": "StateProvinceID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "StateProvinceCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "CountryRegionCode",
+            "data_type": "nvarchar(3)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "CountryRegion",
+              "ref_column": "CountryRegionCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "IsOnlyStateProvinceFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "TerritoryID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SalesTerritory",
+              "ref_column": "TerritoryID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 6
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "BillOfMaterials",
+        "columns": [
+          {
+            "name": "BillOfMaterialsID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ProductAssemblyID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ComponentID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "StartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "EndDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "UnitMeasureCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "UnitMeasure",
+              "ref_column": "UnitMeasureCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 6
+          },
+          {
+            "name": "BOMLevel",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "PerAssemblyQty",
+            "data_type": "decimal(8,2)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "Culture",
+        "columns": [
+          {
+            "name": "CultureID",
+            "data_type": "nchar(6)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "Document",
+        "columns": [
+          {
+            "name": "DocumentNode",
+            "data_type": "hierarchyid",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "DocumentLevel",
+            "data_type": "smallint",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "Title",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Owner",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Employee",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 4
+          },
+          {
+            "name": "FolderFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "FileName",
+            "data_type": "nvarchar(400)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "FileExtension",
+            "data_type": "nvarchar(8)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "Revision",
+            "data_type": "nchar(5)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ChangeNumber",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "Status",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "DocumentSummary",
+            "data_type": "nvarchar(max)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          },
+          {
+            "name": "Document",
+            "data_type": "varbinary(max)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 12
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 13
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 14
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "Illustration",
+        "columns": [
+          {
+            "name": "IllustrationID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Diagram",
+            "data_type": "xml",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "Location",
+        "columns": [
+          {
+            "name": "LocationID",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "CostRate",
+            "data_type": "smallmoney",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Availability",
+            "data_type": "decimal(8,2)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "Product",
+        "columns": [
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ProductNumber",
+            "data_type": "nvarchar(25)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "MakeFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "FinishedGoodsFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "Color",
+            "data_type": "nvarchar(15)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "SafetyStockLevel",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ReorderPoint",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "StandardCost",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "ListPrice",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "Size",
+            "data_type": "nvarchar(5)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          },
+          {
+            "name": "SizeUnitMeasureCode",
+            "data_type": "nchar(3)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "UnitMeasure",
+              "ref_column": "UnitMeasureCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 12
+          },
+          {
+            "name": "WeightUnitMeasureCode",
+            "data_type": "nchar(3)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "UnitMeasure",
+              "ref_column": "UnitMeasureCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 13
+          },
+          {
+            "name": "Weight",
+            "data_type": "decimal(8,2)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 14
+          },
+          {
+            "name": "DaysToManufacture",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 15
+          },
+          {
+            "name": "ProductLine",
+            "data_type": "nchar(2)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 16
+          },
+          {
+            "name": "Class",
+            "data_type": "nchar(2)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 17
+          },
+          {
+            "name": "Style",
+            "data_type": "nchar(2)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 18
+          },
+          {
+            "name": "ProductSubcategoryID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "ProductSubcategory",
+              "ref_column": "ProductSubcategoryID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 19
+          },
+          {
+            "name": "ProductModelID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "ProductModel",
+              "ref_column": "ProductModelID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 20
+          },
+          {
+            "name": "SellStartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 21
+          },
+          {
+            "name": "SellEndDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 22
+          },
+          {
+            "name": "DiscontinuedDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 23
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 24
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 25
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductCategory",
+        "columns": [
+          {
+            "name": "ProductCategoryID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductCostHistory",
+        "columns": [
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "StartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "EndDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "StandardCost",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductDescription",
+        "columns": [
+          {
+            "name": "ProductDescriptionID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Description",
+            "data_type": "nvarchar(400)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductDocument",
+        "columns": [
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "DocumentNode",
+            "data_type": "hierarchyid",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Document",
+              "ref_column": "DocumentNode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductInventory",
+        "columns": [
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "LocationID",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Location",
+              "ref_column": "LocationID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "Shelf",
+            "data_type": "nvarchar(10)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Bin",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "Quantity",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductListPriceHistory",
+        "columns": [
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "StartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "EndDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ListPrice",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductModel",
+        "columns": [
+          {
+            "name": "ProductModelID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "CatalogDescription",
+            "data_type": "xml",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Instructions",
+            "data_type": "xml",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductModelIllustration",
+        "columns": [
+          {
+            "name": "ProductModelID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "ProductModel",
+              "ref_column": "ProductModelID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "IllustrationID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Illustration",
+              "ref_column": "IllustrationID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductModelProductDescriptionCulture",
+        "columns": [
+          {
+            "name": "ProductModelID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "ProductModel",
+              "ref_column": "ProductModelID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "ProductDescriptionID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "ProductDescription",
+              "ref_column": "ProductDescriptionID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "CultureID",
+            "data_type": "nchar(6)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Culture",
+              "ref_column": "CultureID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductPhoto",
+        "columns": [
+          {
+            "name": "ProductPhotoID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ThumbNailPhoto",
+            "data_type": "varbinary(max)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ThumbnailPhotoFileName",
+            "data_type": "nvarchar(50)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "LargePhoto",
+            "data_type": "varbinary(max)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "LargePhotoFileName",
+            "data_type": "nvarchar(50)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductProductPhoto",
+        "columns": [
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "ProductPhotoID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "ProductPhoto",
+              "ref_column": "ProductPhotoID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "Primary",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductReview",
+        "columns": [
+          {
+            "name": "ProductReviewID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ReviewerName",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ReviewDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "EmailAddress",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "Rating",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "Comments",
+            "data_type": "nvarchar(3850)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ProductSubcategory",
+        "columns": [
+          {
+            "name": "ProductSubcategoryID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ProductCategoryID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "ProductCategory",
+              "ref_column": "ProductCategoryID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "ScrapReason",
+        "columns": [
+          {
+            "name": "ScrapReasonID",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "TransactionHistory",
+        "columns": [
+          {
+            "name": "TransactionID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ReferenceOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ReferenceOrderLineID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "TransactionDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "TransactionType",
+            "data_type": "nchar(1)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "Quantity",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ActualCost",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "TransactionHistoryArchive",
+        "columns": [
+          {
+            "name": "TransactionID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ReferenceOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ReferenceOrderLineID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "TransactionDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "TransactionType",
+            "data_type": "nchar(1)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "Quantity",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ActualCost",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "UnitMeasure",
+        "columns": [
+          {
+            "name": "UnitMeasureCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "WorkOrder",
+        "columns": [
+          {
+            "name": "WorkOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "OrderQty",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "StockedQty",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ScrappedQty",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "StartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "EndDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "DueDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ScrapReasonID",
+            "data_type": "smallint",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "ScrapReason",
+              "ref_column": "ScrapReasonID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 9
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Production",
+        "name": "WorkOrderRouting",
+        "columns": [
+          {
+            "name": "WorkOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "WorkOrder",
+              "ref_column": "WorkOrderID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "OperationSequence",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "LocationID",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Location",
+              "ref_column": "LocationID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 4
+          },
+          {
+            "name": "ScheduledStartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ScheduledEndDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "ActualStartDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ActualEndDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ActualResourceHrs",
+            "data_type": "decimal(9,4)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "PlannedCost",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "ActualCost",
+            "data_type": "money",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 12
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Purchasing",
+        "name": "ProductVendor",
+        "columns": [
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Vendor",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "AverageLeadTime",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "StandardPrice",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "LastReceiptCost",
+            "data_type": "money",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "LastReceiptDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "MinOrderQty",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "MaxOrderQty",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "OnOrderQty",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "UnitMeasureCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "UnitMeasure",
+              "ref_column": "UnitMeasureCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 10
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Purchasing",
+        "name": "PurchaseOrderDetail",
+        "columns": [
+          {
+            "name": "PurchaseOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "PurchaseOrderHeader",
+              "ref_column": "PurchaseOrderID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "PurchaseOrderDetailID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "DueDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "OrderQty",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 5
+          },
+          {
+            "name": "UnitPrice",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "LineTotal",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ReceivedQty",
+            "data_type": "decimal(8,2)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "RejectedQty",
+            "data_type": "decimal(8,2)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "StockedQty",
+            "data_type": "decimal(9,2)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Purchasing",
+        "name": "PurchaseOrderHeader",
+        "columns": [
+          {
+            "name": "PurchaseOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "RevisionNumber",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "Status",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "EmployeeID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Employee",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 4
+          },
+          {
+            "name": "VendorID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Vendor",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 5
+          },
+          {
+            "name": "ShipMethodID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "ShipMethod",
+              "ref_column": "ShipMethodID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 6
+          },
+          {
+            "name": "OrderDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ShipDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "SubTotal",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "TaxAmt",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "Freight",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          },
+          {
+            "name": "TotalDue",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 12
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 13
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Purchasing",
+        "name": "ShipMethod",
+        "columns": [
+          {
+            "name": "ShipMethodID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ShipBase",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ShipRate",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Purchasing",
+        "name": "Vendor",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "BusinessEntity",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "AccountNumber",
+            "data_type": "nvarchar(15)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "CreditRating",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "PreferredVendorStatus",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ActiveFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "PurchasingWebServiceURL",
+            "data_type": "nvarchar(1024)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "CountryRegionCurrency",
+        "columns": [
+          {
+            "name": "CountryRegionCode",
+            "data_type": "nvarchar(3)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "CountryRegion",
+              "ref_column": "CountryRegionCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "CurrencyCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Currency",
+              "ref_column": "CurrencyCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "CreditCard",
+        "columns": [
+          {
+            "name": "CreditCardID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "CardType",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "CardNumber",
+            "data_type": "nvarchar(25)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ExpMonth",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ExpYear",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "Currency",
+        "columns": [
+          {
+            "name": "CurrencyCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "CurrencyRate",
+        "columns": [
+          {
+            "name": "CurrencyRateID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "CurrencyRateDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "FromCurrencyCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Currency",
+              "ref_column": "CurrencyCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "ToCurrencyCode",
+            "data_type": "nchar(3)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Currency",
+              "ref_column": "CurrencyCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 4
+          },
+          {
+            "name": "AverageRate",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "EndOfDayRate",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "Customer",
+        "columns": [
+          {
+            "name": "CustomerID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "PersonID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Person",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "StoreID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Store",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "TerritoryID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SalesTerritory",
+              "ref_column": "TerritoryID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 4
+          },
+          {
+            "name": "AccountNumber",
+            "data_type": "varchar(10)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "PersonCreditCard",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Person",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "CreditCardID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "CreditCard",
+              "ref_column": "CreditCardID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesOrderDetail",
+        "columns": [
+          {
+            "name": "SalesOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "SalesOrderHeader",
+              "ref_column": "SalesOrderID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "SalesOrderDetailID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "CarrierTrackingNumber",
+            "data_type": "nvarchar(25)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "OrderQty",
+            "data_type": "smallint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SpecialOfferProduct",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 5
+          },
+          {
+            "name": "SpecialOfferID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SpecialOfferProduct",
+              "ref_column": "SpecialOfferID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 6
+          },
+          {
+            "name": "UnitPrice",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "UnitPriceDiscount",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "LineTotal",
+            "data_type": "numeric(38,6)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesOrderHeader",
+        "columns": [
+          {
+            "name": "SalesOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "RevisionNumber",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "OrderDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "DueDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ShipDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "Status",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "OnlineOrderFlag",
+            "data_type": "bit",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "SalesOrderNumber",
+            "data_type": "nvarchar(25)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "PurchaseOrderNumber",
+            "data_type": "nvarchar(25)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "AccountNumber",
+            "data_type": "nvarchar(15)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "CustomerID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Customer",
+              "ref_column": "CustomerID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 11
+          },
+          {
+            "name": "SalesPersonID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SalesPerson",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 12
+          },
+          {
+            "name": "TerritoryID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SalesTerritory",
+              "ref_column": "TerritoryID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 13
+          },
+          {
+            "name": "BillToAddressID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Address",
+              "ref_column": "AddressID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 14
+          },
+          {
+            "name": "ShipToAddressID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Address",
+              "ref_column": "AddressID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 15
+          },
+          {
+            "name": "ShipMethodID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "ShipMethod",
+              "ref_column": "ShipMethodID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 16
+          },
+          {
+            "name": "CreditCardID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "CreditCard",
+              "ref_column": "CreditCardID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 17
+          },
+          {
+            "name": "CreditCardApprovalCode",
+            "data_type": "varchar(15)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 18
+          },
+          {
+            "name": "CurrencyRateID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "CurrencyRate",
+              "ref_column": "CurrencyRateID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 19
+          },
+          {
+            "name": "SubTotal",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 20
+          },
+          {
+            "name": "TaxAmt",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 21
+          },
+          {
+            "name": "Freight",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 22
+          },
+          {
+            "name": "TotalDue",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 23
+          },
+          {
+            "name": "Comment",
+            "data_type": "nvarchar(128)",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 24
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 25
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 26
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesOrderHeaderSalesReason",
+        "columns": [
+          {
+            "name": "SalesOrderID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "SalesOrderHeader",
+              "ref_column": "SalesOrderID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "SalesReasonID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "SalesReason",
+              "ref_column": "SalesReasonID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesPerson",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Employee",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "TerritoryID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SalesTerritory",
+              "ref_column": "TerritoryID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "SalesQuota",
+            "data_type": "money",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Bonus",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "CommissionPct",
+            "data_type": "smallmoney",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "SalesYTD",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "SalesLastYear",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesPersonQuotaHistory",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "SalesPerson",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "QuotaDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "SalesQuota",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesReason",
+        "columns": [
+          {
+            "name": "SalesReasonID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "ReasonType",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesTaxRate",
+        "columns": [
+          {
+            "name": "SalesTaxRateID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "StateProvinceID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "StateProvince",
+              "ref_column": "StateProvinceID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "TaxType",
+            "data_type": "tinyint",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "TaxRate",
+            "data_type": "smallmoney",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesTerritory",
+        "columns": [
+          {
+            "name": "TerritoryID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "CountryRegionCode",
+            "data_type": "nvarchar(3)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "CountryRegion",
+              "ref_column": "CountryRegionCode",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "Group",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "SalesYTD",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "SalesLastYear",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "CostYTD",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "CostLastYear",
+            "data_type": "money",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SalesTerritoryHistory",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "SalesPerson",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "TerritoryID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "SalesTerritory",
+              "ref_column": "TerritoryID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "StartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "EndDate",
+            "data_type": "datetime",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "ShoppingCartItem",
+        "columns": [
+          {
+            "name": "ShoppingCartItemID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "ShoppingCartID",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "Quantity",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 4
+          },
+          {
+            "name": "DateCreated",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SpecialOffer",
+        "columns": [
+          {
+            "name": "SpecialOfferID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": null,
+            "ordinal": 1
+          },
+          {
+            "name": "Description",
+            "data_type": "nvarchar(255)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "DiscountPct",
+            "data_type": "smallmoney",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "Type",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "Category",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "StartDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          },
+          {
+            "name": "EndDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 7
+          },
+          {
+            "name": "MinQty",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 8
+          },
+          {
+            "name": "MaxQty",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 9
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 10
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 11
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "SpecialOfferProduct",
+        "columns": [
+          {
+            "name": "SpecialOfferID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "SpecialOffer",
+              "ref_column": "SpecialOfferID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "ProductID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "Product",
+              "ref_column": "ProductID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 2
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 3
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          }
+        ]
+      },
+      {
+        "source": "adventureworks",
+        "schema_name": "Sales",
+        "name": "Store",
+        "columns": [
+          {
+            "name": "BusinessEntityID",
+            "data_type": "int",
+            "nullable": false,
+            "is_primary_key": true,
+            "foreign_key": {
+              "ref_table": "BusinessEntity",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 1
+          },
+          {
+            "name": "Name",
+            "data_type": "nvarchar(50)",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 2
+          },
+          {
+            "name": "SalesPersonID",
+            "data_type": "int",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": {
+              "ref_table": "SalesPerson",
+              "ref_column": "BusinessEntityID",
+              "inferred": false,
+              "role": null
+            },
+            "ordinal": 3
+          },
+          {
+            "name": "Demographics",
+            "data_type": "xml",
+            "nullable": true,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 4
+          },
+          {
+            "name": "rowguid",
+            "data_type": "uniqueidentifier",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 5
+          },
+          {
+            "name": "ModifiedDate",
+            "data_type": "datetime",
+            "nullable": false,
+            "is_primary_key": false,
+            "foreign_key": null,
+            "ordinal": 6
+          }
+        ]
+      }
+    ],
+    "notes": []
+  }
+}

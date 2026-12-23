@@ -1,0 +1,14 @@
+# Pinned to the versions the test suite and live checks ran with (2026-12-18).
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+python-multipart==0.0.37
+sqlglot==30.41.0
+duckdb==2.0.1
+psycopg[binary]==3.3.10
+pyodbc==5.5.0
+anthropic==2.22.0
+# dev
+pytest==9.2.0
+httpx==0.29.0
+playwright==1.66.1

@@ -1,0 +1,56 @@
+{
+ "tables": {
+  "hotels": [
+   "hotel_id|int|k",
+   "hotel_name|varchar(80)|n",
+   "city|varchar(50)|n"
+  ],
+  "rooms": [
+   "room_id|int|k",
+   "hotel_id|int||hotels.hotel_id",
+   "room_type|varchar(20)|n"
+  ],
+  "guests": [
+   "guest_id|int|k",
+   "full_name|varchar(80)|n",
+   "loyalty_tier|varchar(20)|n"
+  ],
+  "reservations": [
+   "reservation_id|int|k",
+   "guest_id|int||guests.guest_id",
+   "hotel_id|int||hotels.hotel_id",
+   "booked_at|datetime",
+   "checkin_date|date|n",
+   "checkout_date|date|n",
+   "total_price|decimal(10,2)"
+  ],
+  "folio_charges": [
+   "charge_id|int|k",
+   "reservation_id|int||reservations.reservation_id",
+   "charged_at|datetime",
+   "charge_amount|decimal(10,2)",
+   "tax_amount|decimal(10,2)|n"
+  ],
+  "room_occupancy_daily": [
+   "room_id|int|k|rooms.room_id",
+   "stay_date|date|k",
+   "is_occupied|bit"
+  ],
+  "reviews": [
+   "review_id|int|k",
+   "guest_id|int||guests.guest_id",
+   "hotel_id|int||hotels.hotel_id",
+   "reviewed_at|datetime",
+   "rating|int|n"
+  ]
+ },
+ "kinds": {
+  "hotels": "dimension",
+  "rooms": "dimension",
+  "guests": "dimension",
+  "reservations": "fact",
+  "folio_charges": "fact",
+  "room_occupancy_daily": "fact",
+  "reviews": "fact"
+ }
+}

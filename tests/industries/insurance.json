@@ -1,0 +1,53 @@
+{
+ "tables": {
+  "policyholders": [
+   "policyholder_id|int|k",
+   "full_name|varchar(80)|n",
+   "state|char(2)|n"
+  ],
+  "agents": [
+   "agent_id|int|k",
+   "agent_name|varchar(80)|n"
+  ],
+  "coverages": [
+   "coverage_code|varchar(10)|k",
+   "coverage_name|varchar(80)|n"
+  ],
+  "policies": [
+   "policy_id|int|k",
+   "policyholder_id|int||policyholders.policyholder_id",
+   "agent_id|int||agents.agent_id",
+   "effective_date|date",
+   "expiration_date|date",
+   "annual_premium|decimal(12,2)"
+  ],
+  "policy_coverages": [
+   "policy_id|int|k|policies.policy_id",
+   "coverage_code|varchar(10)|k|coverages.coverage_code"
+  ],
+  "losses": [
+   "loss_id|int|k",
+   "policy_id|int||policies.policy_id",
+   "loss_date|date",
+   "reported_date|date|n",
+   "closed_date|date|n",
+   "reserve_amount|decimal(12,2)|n",
+   "paid_amount|decimal(12,2)|n"
+  ],
+  "premium_payments": [
+   "payment_id|int|k",
+   "policy_id|int||policies.policy_id",
+   "paid_on|date",
+   "amount|decimal(12,2)"
+  ]
+ },
+ "kinds": {
+  "policyholders": "dimension",
+  "agents": "dimension",
+  "coverages": "dim/lookup",
+  "policies": "fact or dimension",
+  "policy_coverages": "bridge",
+  "losses": "fact",
+  "premium_payments": "fact"
+ }
+}

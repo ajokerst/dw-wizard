@@ -1,0 +1,25 @@
+# DW Wizard default settings. Do not edit this copy: run `dw-wizard config` to get your own
+# config.toml, which overrides these values and survives upgrades.
+# DW Wizard settings. Environment variables override these (names in brackets).
+
+[sample]
+# Rows pulled per table from live sources in the sample test (DWW_SAMPLE_ROWS).
+rows = 100
+# Hard ceiling for any sample pull, whatever the UI asks for (DWW_SAMPLE_ROWS_MAX).
+rows_max = 10000
+
+[types]
+# Used when a source type has no length or precision.
+varchar_length = 255
+decimal_precision = 18
+decimal_scale = 4
+
+[date_dimension]
+# Range of dim_date in generated output scripts.
+start_year = 2015
+end_year = 2035
+
+[llm.families]
+# Step 2 LLM review: how good each model family is at schema reasoning, 0 to 10.
+# These add to or replace the built-in table in dwwizard/llm_detect.py.
+# Example: qwen3 = 9

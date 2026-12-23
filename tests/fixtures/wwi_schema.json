@@ -1,0 +1,5290 @@
+{
+"note": "Table metadata of Microsoft's WideWorldImporters sample (microsoft/sql-server-samples, MIT). Read live from SQL Server 2025 on 2026-12-18. Lengths/precision were not captured by v0.3.",
+"schema": {
+"tables": [
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "Cities",
+"columns": [
+{
+"name": "CityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CityName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "StateProvinceID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StateProvinces",
+"ref_column": "StateProvinceID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "Location",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "LatestRecordedPopulation",
+"data_type": "bigint",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "Cities_Archive",
+"columns": [
+{
+"name": "CityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CityName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "StateProvinceID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "Location",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "LatestRecordedPopulation",
+"data_type": "bigint",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "Countries",
+"columns": [
+{
+"name": "CountryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CountryName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "FormalName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "IsoAlpha3Code",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "IsoNumericCode",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "CountryType",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "LatestRecordedPopulation",
+"data_type": "bigint",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "Continent",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "Region",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "Subregion",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "Border",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 12
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "Countries_Archive",
+"columns": [
+{
+"name": "CountryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CountryName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "FormalName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "IsoAlpha3Code",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "IsoNumericCode",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "CountryType",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "LatestRecordedPopulation",
+"data_type": "bigint",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "Continent",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "Region",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "Subregion",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "Border",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "DeliveryMethods",
+"columns": [
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "DeliveryMethodName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "DeliveryMethods_Archive",
+"columns": [
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "DeliveryMethodName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "PaymentMethods",
+"columns": [
+{
+"name": "PaymentMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "PaymentMethodName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "PaymentMethods_Archive",
+"columns": [
+{
+"name": "PaymentMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "PaymentMethodName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "People",
+"columns": [
+{
+"name": "PersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "FullName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "PreferredName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "SearchName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "IsPermittedToLogon",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "LogonName",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "IsExternalLogonProvider",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "HashedPassword",
+"data_type": "varbinary",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "IsSystemUser",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "IsEmployee",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "IsSalesperson",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "UserPreferences",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "PhoneNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "FaxNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "EmailAddress",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "Photo",
+"data_type": "varbinary",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "CustomFields",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "OtherLanguages",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 19
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "People_Archive",
+"columns": [
+{
+"name": "PersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "FullName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "PreferredName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "SearchName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "IsPermittedToLogon",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "LogonName",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "IsExternalLogonProvider",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "HashedPassword",
+"data_type": "varbinary",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "IsSystemUser",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "IsEmployee",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "IsSalesperson",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "UserPreferences",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "PhoneNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "FaxNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "EmailAddress",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "Photo",
+"data_type": "varbinary",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "CustomFields",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "OtherLanguages",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "StateProvinces",
+"columns": [
+{
+"name": "StateProvinceID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StateProvinceCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "StateProvinceName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "CountryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Countries",
+"ref_column": "CountryID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "SalesTerritory",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "Border",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "LatestRecordedPopulation",
+"data_type": "bigint",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 8
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "StateProvinces_Archive",
+"columns": [
+{
+"name": "StateProvinceID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StateProvinceCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "StateProvinceName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "CountryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "SalesTerritory",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "Border",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "LatestRecordedPopulation",
+"data_type": "bigint",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "SystemParameters",
+"columns": [
+{
+"name": "SystemParameterID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "DeliveryAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "DeliveryAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "DeliveryCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Cities",
+"ref_column": "CityID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "DeliveryPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "DeliveryLocation",
+"data_type": "geography",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "PostalAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "PostalAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "PostalCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Cities",
+"ref_column": "CityID",
+"inferred": false,
+"role": null
+},
+"ordinal": 9
+},
+{
+"name": "PostalPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "ApplicationSettings",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 12
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "TransactionTypes",
+"columns": [
+{
+"name": "TransactionTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "TransactionTypeName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Application",
+"name": "TransactionTypes_Archive",
+"columns": [
+{
+"name": "TransactionTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "TransactionTypeName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Purchasing",
+"name": "PurchaseOrderLines",
+"columns": [
+{
+"name": "PurchaseOrderLineID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "PurchaseOrderID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PurchaseOrders",
+"ref_column": "PurchaseOrderID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockItems",
+"ref_column": "StockItemID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "OrderedOuters",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "Description",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "ReceivedOuters",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "PackageTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PackageTypes",
+"ref_column": "PackageTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 7
+},
+{
+"name": "ExpectedUnitPricePerOuter",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "LastReceiptDate",
+"data_type": "date",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "IsOrderLineFinalized",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 11
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Purchasing",
+"name": "PurchaseOrders",
+"columns": [
+{
+"name": "PurchaseOrderID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "SupplierID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Suppliers",
+"ref_column": "SupplierID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "OrderDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "DeliveryMethods",
+"ref_column": "DeliveryMethodID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "ContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "ExpectedDeliveryDate",
+"data_type": "date",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "SupplierReference",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "IsOrderFinalized",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "Comments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "InternalComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 11
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Purchasing",
+"name": "SupplierCategories",
+"columns": [
+{
+"name": "SupplierCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "SupplierCategoryName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Purchasing",
+"name": "SupplierCategories_Archive",
+"columns": [
+{
+"name": "SupplierCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "SupplierCategoryName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Purchasing",
+"name": "Suppliers",
+"columns": [
+{
+"name": "SupplierID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "SupplierName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "SupplierCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "SupplierCategories",
+"ref_column": "SupplierCategoryID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "PrimaryContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "AlternateContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "DeliveryMethods",
+"ref_column": "DeliveryMethodID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "DeliveryCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Cities",
+"ref_column": "CityID",
+"inferred": false,
+"role": null
+},
+"ordinal": 7
+},
+{
+"name": "PostalCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Cities",
+"ref_column": "CityID",
+"inferred": false,
+"role": null
+},
+"ordinal": 8
+},
+{
+"name": "SupplierReference",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "BankAccountName",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "BankAccountBranch",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "BankAccountCode",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "BankAccountNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "BankInternationalCode",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "PaymentDays",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "InternalComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "PhoneNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "FaxNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "WebsiteURL",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "DeliveryAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "DeliveryAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+},
+{
+"name": "DeliveryPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 22
+},
+{
+"name": "DeliveryLocation",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 23
+},
+{
+"name": "PostalAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 24
+},
+{
+"name": "PostalAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 25
+},
+{
+"name": "PostalPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 26
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 27
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 28
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 29
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Purchasing",
+"name": "Suppliers_Archive",
+"columns": [
+{
+"name": "SupplierID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "SupplierName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "SupplierCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "PrimaryContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "AlternateContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "DeliveryCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "PostalCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "SupplierReference",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "BankAccountName",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "BankAccountBranch",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "BankAccountCode",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "BankAccountNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "BankInternationalCode",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "PaymentDays",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "InternalComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "PhoneNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "FaxNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "WebsiteURL",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "DeliveryAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "DeliveryAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+},
+{
+"name": "DeliveryPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 22
+},
+{
+"name": "DeliveryLocation",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 23
+},
+{
+"name": "PostalAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 24
+},
+{
+"name": "PostalAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 25
+},
+{
+"name": "PostalPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 26
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 27
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 28
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 29
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Purchasing",
+"name": "SupplierTransactions",
+"columns": [
+{
+"name": "SupplierTransactionID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "SupplierID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Suppliers",
+"ref_column": "SupplierID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "TransactionTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "TransactionTypes",
+"ref_column": "TransactionTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "PurchaseOrderID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PurchaseOrders",
+"ref_column": "PurchaseOrderID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "PaymentMethodID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PaymentMethods",
+"ref_column": "PaymentMethodID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "SupplierInvoiceNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "TransactionDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "AmountExcludingTax",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "TaxAmount",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "TransactionAmount",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "OutstandingBalance",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "FinalizationDate",
+"data_type": "date",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "IsFinalized",
+"data_type": "bit",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 14
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "BuyingGroups",
+"columns": [
+{
+"name": "BuyingGroupID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "BuyingGroupName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "BuyingGroups_Archive",
+"columns": [
+{
+"name": "BuyingGroupID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "BuyingGroupName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "CustomerCategories",
+"columns": [
+{
+"name": "CustomerCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CustomerCategoryName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "CustomerCategories_Archive",
+"columns": [
+{
+"name": "CustomerCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CustomerCategoryName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "Customers",
+"columns": [
+{
+"name": "CustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CustomerName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "BillToCustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Customers",
+"ref_column": "CustomerID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "CustomerCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "CustomerCategories",
+"ref_column": "CustomerCategoryID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "BuyingGroupID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "BuyingGroups",
+"ref_column": "BuyingGroupID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "PrimaryContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "AlternateContactPersonID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 7
+},
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "DeliveryMethods",
+"ref_column": "DeliveryMethodID",
+"inferred": false,
+"role": null
+},
+"ordinal": 8
+},
+{
+"name": "DeliveryCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Cities",
+"ref_column": "CityID",
+"inferred": false,
+"role": null
+},
+"ordinal": 9
+},
+{
+"name": "PostalCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Cities",
+"ref_column": "CityID",
+"inferred": false,
+"role": null
+},
+"ordinal": 10
+},
+{
+"name": "CreditLimit",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "AccountOpenedDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "StandardDiscountPercentage",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "IsStatementSent",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "IsOnCreditHold",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "PaymentDays",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "PhoneNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "FaxNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "DeliveryRun",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "RunPosition",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "WebsiteURL",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+},
+{
+"name": "DeliveryAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 22
+},
+{
+"name": "DeliveryAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 23
+},
+{
+"name": "DeliveryPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 24
+},
+{
+"name": "DeliveryLocation",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 25
+},
+{
+"name": "PostalAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 26
+},
+{
+"name": "PostalAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 27
+},
+{
+"name": "PostalPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 28
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 29
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 30
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 31
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "Customers_Archive",
+"columns": [
+{
+"name": "CustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CustomerName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "BillToCustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "CustomerCategoryID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "BuyingGroupID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "PrimaryContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "AlternateContactPersonID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "DeliveryCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "PostalCityID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "CreditLimit",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "AccountOpenedDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "StandardDiscountPercentage",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "IsStatementSent",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "IsOnCreditHold",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "PaymentDays",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "PhoneNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "FaxNumber",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "DeliveryRun",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "RunPosition",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "WebsiteURL",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+},
+{
+"name": "DeliveryAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 22
+},
+{
+"name": "DeliveryAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 23
+},
+{
+"name": "DeliveryPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 24
+},
+{
+"name": "DeliveryLocation",
+"data_type": "geography",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 25
+},
+{
+"name": "PostalAddressLine1",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 26
+},
+{
+"name": "PostalAddressLine2",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 27
+},
+{
+"name": "PostalPostalCode",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 28
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 29
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 30
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 31
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "CustomerTransactions",
+"columns": [
+{
+"name": "CustomerTransactionID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Customers",
+"ref_column": "CustomerID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "TransactionTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "TransactionTypes",
+"ref_column": "TransactionTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "InvoiceID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Invoices",
+"ref_column": "InvoiceID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "PaymentMethodID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PaymentMethods",
+"ref_column": "PaymentMethodID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "TransactionDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "AmountExcludingTax",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "TaxAmount",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "TransactionAmount",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "OutstandingBalance",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "FinalizationDate",
+"data_type": "date",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "IsFinalized",
+"data_type": "bit",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 13
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "InvoiceLines",
+"columns": [
+{
+"name": "InvoiceLineID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "InvoiceID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Invoices",
+"ref_column": "InvoiceID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockItems",
+"ref_column": "StockItemID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "Description",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "PackageTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PackageTypes",
+"ref_column": "PackageTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "Quantity",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "UnitPrice",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "TaxRate",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "TaxAmount",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "LineProfit",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "ExtendedPrice",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 12
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "Invoices",
+"columns": [
+{
+"name": "InvoiceID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Customers",
+"ref_column": "CustomerID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "BillToCustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Customers",
+"ref_column": "CustomerID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "OrderID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Orders",
+"ref_column": "OrderID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "DeliveryMethodID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "DeliveryMethods",
+"ref_column": "DeliveryMethodID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "ContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "AccountsPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 7
+},
+{
+"name": "SalespersonPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 8
+},
+{
+"name": "PackedByPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 9
+},
+{
+"name": "InvoiceDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "CustomerPurchaseOrderNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "IsCreditNote",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "CreditNoteReason",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "Comments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "DeliveryInstructions",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "InternalComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "TotalDryItems",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "TotalChillerItems",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "DeliveryRun",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "RunPosition",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "ReturnedDeliveryData",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+},
+{
+"name": "ConfirmedDeliveryTime",
+"data_type": "datetime2",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 22
+},
+{
+"name": "ConfirmedReceivedBy",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 23
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 24
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 25
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "OrderLines",
+"columns": [
+{
+"name": "OrderLineID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "OrderID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Orders",
+"ref_column": "OrderID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockItems",
+"ref_column": "StockItemID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "Description",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "PackageTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PackageTypes",
+"ref_column": "PackageTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "Quantity",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "UnitPrice",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "TaxRate",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "PickedQuantity",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "PickingCompletedWhen",
+"data_type": "datetime2",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 11
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "Orders",
+"columns": [
+{
+"name": "OrderID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "CustomerID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Customers",
+"ref_column": "CustomerID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "SalespersonPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "PickedByPersonID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "ContactPersonID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "BackorderOrderID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Orders",
+"ref_column": "OrderID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "OrderDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "ExpectedDeliveryDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "CustomerPurchaseOrderNumber",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "IsUndersupplyBackordered",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "Comments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "DeliveryInstructions",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "InternalComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "PickingCompletedWhen",
+"data_type": "datetime2",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 15
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Sales",
+"name": "SpecialDeals",
+"columns": [
+{
+"name": "SpecialDealID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockItems",
+"ref_column": "StockItemID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "CustomerID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Customers",
+"ref_column": "CustomerID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "BuyingGroupID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "BuyingGroups",
+"ref_column": "BuyingGroupID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "CustomerCategoryID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "CustomerCategories",
+"ref_column": "CustomerCategoryID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "StockGroupID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockGroups",
+"ref_column": "StockGroupID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "DealDescription",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "StartDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "EndDate",
+"data_type": "date",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "DiscountAmount",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "DiscountPercentage",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "UnitPrice",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 13
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "ColdRoomTemperatures",
+"columns": [
+{
+"name": "ColdRoomTemperatureID",
+"data_type": "bigint",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "ColdRoomSensorNumber",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "RecordedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "Temperature",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "ColdRoomTemperatures_Archive",
+"columns": [
+{
+"name": "ColdRoomTemperatureID",
+"data_type": "bigint",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "ColdRoomSensorNumber",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "RecordedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "Temperature",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "Colors",
+"columns": [
+{
+"name": "ColorID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "ColorName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "Colors_Archive",
+"columns": [
+{
+"name": "ColorID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "ColorName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "PackageTypes",
+"columns": [
+{
+"name": "PackageTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "PackageTypeName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "PackageTypes_Archive",
+"columns": [
+{
+"name": "PackageTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "PackageTypeName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "StockGroups",
+"columns": [
+{
+"name": "StockGroupID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StockGroupName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "StockGroups_Archive",
+"columns": [
+{
+"name": "StockGroupID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StockGroupName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "StockItemHoldings",
+"columns": [
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": {
+"ref_table": "StockItems",
+"ref_column": "StockItemID",
+"inferred": false,
+"role": null
+},
+"ordinal": 1
+},
+{
+"name": "QuantityOnHand",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "BinLocation",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "LastStocktakeQuantity",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "LastCostPrice",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "ReorderLevel",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "TargetStockLevel",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 8
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "StockItems",
+"columns": [
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StockItemName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "SupplierID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Suppliers",
+"ref_column": "SupplierID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "ColorID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Colors",
+"ref_column": "ColorID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "UnitPackageID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PackageTypes",
+"ref_column": "PackageTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "OuterPackageID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PackageTypes",
+"ref_column": "PackageTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "Brand",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "Size",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "LeadTimeDays",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "QuantityPerOuter",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "IsChillerStock",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "Barcode",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "TaxRate",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "UnitPrice",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "RecommendedRetailPrice",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "TypicalWeightPerUnit",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "MarketingComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "InternalComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "Photo",
+"data_type": "varbinary",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "CustomFields",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "Tags",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+},
+{
+"name": "SearchDetails",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 22
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 23
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 24
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 25
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "StockItems_Archive",
+"columns": [
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StockItemName",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "SupplierID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "ColorID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "UnitPackageID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "OuterPackageID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "Brand",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "Size",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "LeadTimeDays",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "QuantityPerOuter",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 10
+},
+{
+"name": "IsChillerStock",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+},
+{
+"name": "Barcode",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 12
+},
+{
+"name": "TaxRate",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 13
+},
+{
+"name": "UnitPrice",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 14
+},
+{
+"name": "RecommendedRetailPrice",
+"data_type": "decimal",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 15
+},
+{
+"name": "TypicalWeightPerUnit",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 16
+},
+{
+"name": "MarketingComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 17
+},
+{
+"name": "InternalComments",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 18
+},
+{
+"name": "Photo",
+"data_type": "varbinary",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 19
+},
+{
+"name": "CustomFields",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 20
+},
+{
+"name": "Tags",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 21
+},
+{
+"name": "SearchDetails",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 22
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 23
+},
+{
+"name": "ValidFrom",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 24
+},
+{
+"name": "ValidTo",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 25
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "StockItemStockGroups",
+"columns": [
+{
+"name": "StockItemStockGroupID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockItems",
+"ref_column": "StockItemID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "StockGroupID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockGroups",
+"ref_column": "StockGroupID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "StockItemTransactions",
+"columns": [
+{
+"name": "StockItemTransactionID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "StockItemID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "StockItems",
+"ref_column": "StockItemID",
+"inferred": false,
+"role": null
+},
+"ordinal": 2
+},
+{
+"name": "TransactionTypeID",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "TransactionTypes",
+"ref_column": "TransactionTypeID",
+"inferred": false,
+"role": null
+},
+"ordinal": 3
+},
+{
+"name": "CustomerID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Customers",
+"ref_column": "CustomerID",
+"inferred": false,
+"role": null
+},
+"ordinal": 4
+},
+{
+"name": "InvoiceID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Invoices",
+"ref_column": "InvoiceID",
+"inferred": false,
+"role": null
+},
+"ordinal": 5
+},
+{
+"name": "SupplierID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "Suppliers",
+"ref_column": "SupplierID",
+"inferred": false,
+"role": null
+},
+"ordinal": 6
+},
+{
+"name": "PurchaseOrderID",
+"data_type": "int",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "PurchaseOrders",
+"ref_column": "PurchaseOrderID",
+"inferred": false,
+"role": null
+},
+"ordinal": 7
+},
+{
+"name": "TransactionOccurredWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+},
+{
+"name": "Quantity",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 9
+},
+{
+"name": "LastEditedBy",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": {
+"ref_table": "People",
+"ref_column": "PersonID",
+"inferred": false,
+"role": null
+},
+"ordinal": 10
+},
+{
+"name": "LastEditedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 11
+}
+]
+},
+{
+"source": "wwi",
+"schema_name": "Warehouse",
+"name": "VehicleTemperatures",
+"columns": [
+{
+"name": "VehicleTemperatureID",
+"data_type": "bigint",
+"nullable": false,
+"is_primary_key": true,
+"foreign_key": null,
+"ordinal": 1
+},
+{
+"name": "VehicleRegistration",
+"data_type": "nvarchar",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 2
+},
+{
+"name": "ChillerSensorNumber",
+"data_type": "int",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 3
+},
+{
+"name": "RecordedWhen",
+"data_type": "datetime2",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 4
+},
+{
+"name": "Temperature",
+"data_type": "decimal",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 5
+},
+{
+"name": "FullSensorData",
+"data_type": "nvarchar",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 6
+},
+{
+"name": "IsCompressed",
+"data_type": "bit",
+"nullable": false,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 7
+},
+{
+"name": "CompressedSensorData",
+"data_type": "varbinary",
+"nullable": true,
+"is_primary_key": false,
+"foreign_key": null,
+"ordinal": 8
+}
+]
+}
+],
+"notes": []
+}
+}

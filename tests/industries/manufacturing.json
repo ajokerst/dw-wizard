@@ -1,0 +1,58 @@
+{
+ "tables": {
+  "machines": [
+   "machine_id|int|k",
+   "machine_name|varchar(50)|n",
+   "plant_id|int||plants.plant_id"
+  ],
+  "plants": [
+   "plant_id|int|k",
+   "plant_name|varchar(50)|n"
+  ],
+  "parts": [
+   "part_id|int|k",
+   "part_name|varchar(50)|n",
+   "standard_cost|decimal(10,2)|n"
+  ],
+  "work_orders": [
+   "work_order_id|int|k",
+   "part_id|int||parts.part_id",
+   "machine_id|int||machines.machine_id",
+   "planned_start|datetime",
+   "actual_start|datetime|n",
+   "completed_at|datetime|n",
+   "qty_good|int|n",
+   "qty_scrap|int|n"
+  ],
+  "sensor_readings": [
+   "machine_id|int|k|machines.machine_id",
+   "read_at|datetime|k",
+   "temperature_c|float|n",
+   "vibration|float|n"
+  ],
+  "downtime": [
+   "downtime_id|int|k",
+   "machine_id|int||machines.machine_id",
+   "started_at|datetime",
+   "ended_at|datetime|n",
+   "minutes|int|n",
+   "reason_code|varchar(10)|n"
+  ],
+  "defects": [
+   "defect_id|int|k",
+   "work_order_id|int||work_orders.work_order_id",
+   "found_at|datetime",
+   "defect_code|varchar(10)|n",
+   "units_affected|int|n"
+  ]
+ },
+ "kinds": {
+  "machines": "dimension",
+  "plants": "dimension",
+  "parts": "dimension",
+  "work_orders": "fact",
+  "sensor_readings": "fact",
+  "downtime": "fact",
+  "defects": "fact"
+ }
+}

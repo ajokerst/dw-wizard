@@ -1,0 +1,174 @@
+{
+ "details": {
+  "facts": {
+   "matched": {
+    "FactOrder": [
+     "fact_order_line"
+    ],
+    "FactSale": [
+     "fact_invoice_line"
+    ],
+    "FactPurchase": [
+     "fact_purchase_order_line"
+    ],
+    "FactTransaction": [
+     "fact_supplier_transaction",
+     "fact_customer_transaction"
+    ],
+    "FactMovement": [
+     "fact_stock_item_transaction"
+    ],
+    "FactStockHolding": [
+     "fact_stock_item_holding"
+    ]
+   },
+   "missed": [],
+   "extra (not in the reference warehouse)": [
+    "fact_special_deal",
+    "fact_cold_room_temperature"
+   ],
+   "split into several facts (reference has one)": {
+    "FactTransaction": [
+     "fact_supplier_transaction",
+     "fact_customer_transaction"
+    ]
+   }
+  },
+  "dimensions": {
+   "matched": [
+    "DimCity",
+    "DimCustomer",
+    "DimEmployee",
+    "DimPaymentMethod",
+    "DimStockItem",
+    "DimSupplier",
+    "DimTransactionType"
+   ],
+   "missed": [],
+   "not flattened into parent": [
+    "dim_buying_group (fold into DimCustomer)",
+    "dim_customer_category (fold into DimCustomer)",
+    "dim_package_type (fold into DimStockItem)"
+   ],
+   "extra": [
+    "dim_delivery_method",
+    "dim_stock_group"
+   ],
+   "date dimension": "generated"
+  },
+  "per_fact": {
+   "FactOrder": {
+    "predicted grain": [
+     "One row per OrderLineID"
+    ],
+    "expected grain": "One row per customer order line",
+    "measures missed": [],
+    "measures extra": [],
+    "date roles missed": [],
+    "date roles extra": []
+   },
+   "FactSale": {
+    "predicted grain": [
+     "One row per InvoiceLineID"
+    ],
+    "expected grain": "One row per invoice line",
+    "measures missed": [],
+    "measures extra": [],
+    "date roles missed": [],
+    "date roles extra": []
+   },
+   "FactPurchase": {
+    "predicted grain": [
+     "One row per PurchaseOrderLineID"
+    ],
+    "expected grain": "One row per purchase order line",
+    "measures missed": [
+     "OrderedOuters",
+     "ReceivedOuters"
+    ],
+    "measures extra": [],
+    "date roles missed": [],
+    "date roles extra": []
+   },
+   "FactTransaction": {
+    "predicted grain": [
+     "One row per SupplierTransactionID",
+     "One row per CustomerTransactionID"
+    ],
+    "expected grain": "One row per customer or supplier financial transaction",
+    "measures missed": [],
+    "measures extra": [],
+    "date roles missed": [],
+    "date roles extra": []
+   },
+   "FactMovement": {
+    "predicted grain": [
+     "One row per StockItemTransactionID"
+    ],
+    "expected grain": "One row per stock-item movement transaction",
+    "measures missed": [],
+    "measures extra": [],
+    "date roles missed": [],
+    "date roles extra": []
+   },
+   "FactStockHolding": {
+    "predicted grain": [
+     "One row per StockItemID"
+    ],
+    "expected grain": "One row per stock item at the represented capture/load point",
+    "measures missed": [],
+    "measures extra": [
+     "LastStocktakeQuantity"
+    ],
+    "date roles missed": [],
+    "date roles extra": []
+   }
+  }
+ },
+ "fact_table_identification": {
+  "precision": 0.667,
+  "recall": 1.0,
+  "f1": 0.8,
+  "tp": 6,
+  "fp": 3,
+  "fn": 0
+ },
+ "dimension_identification": {
+  "precision": 0.583,
+  "recall": 1.0,
+  "f1": 0.737,
+  "tp": 7,
+  "fp": 5,
+  "fn": 0
+ },
+ "measure_identification": {
+  "precision": 0.947,
+  "recall": 0.9,
+  "f1": 0.923,
+  "tp": 18,
+  "fp": 1,
+  "fn": 2
+ },
+ "measure_additivity": {
+  "accuracy": 1.0,
+  "n": 18
+ },
+ "date_role_accuracy": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "tp": 11,
+  "fp": 0,
+  "fn": 0
+ },
+ "schema_validity": {
+  "valid": true
+ },
+ "auto_score": 0.893,
+ "not_scored": [
+  "grain_accuracy",
+  "relationship_bridge_accuracy",
+  "scd_recommendation",
+  "evidence_uncertainty_quality"
+ ]
+}

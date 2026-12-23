@@ -1,0 +1,68 @@
+{
+ "tables": {
+  "employees": [
+   "employee_id|int|k",
+   "full_name|varchar(80)|n",
+   "department_id|int||departments.department_id",
+   "manager_id|int|n|employees.employee_id",
+   "hire_date|date",
+   "termination_date|date|n",
+   "salary|decimal(12,2)|n"
+  ],
+  "departments": [
+   "department_id|int|k",
+   "department_name|varchar(50)|n"
+  ],
+  "timesheets": [
+   "timesheet_id|int|k",
+   "employee_id|int||employees.employee_id",
+   "work_date|date",
+   "hours|decimal(5,2)"
+  ],
+  "accounts": [
+   "account_id|int|k",
+   "account_name|varchar(80)|n",
+   "industry|varchar(40)|n"
+  ],
+  "plans": [
+   "plan_id|int|k",
+   "plan_name|varchar(40)|n",
+   "monthly_price|decimal(8,2)|n"
+  ],
+  "subscriptions": [
+   "subscription_id|int|k",
+   "account_id|int||accounts.account_id",
+   "plan_id|int||plans.plan_id",
+   "started_at|datetime",
+   "cancelled_at|datetime|n",
+   "mrr|decimal(10,2)"
+  ],
+  "page_views": [
+   "view_id|bigint|k",
+   "account_id|int||accounts.account_id",
+   "viewed_at|datetime",
+   "url|varchar(500)|n",
+   "session_id|varchar(40)|n"
+  ],
+  "tickets": [
+   "ticket_id|int|k",
+   "account_id|int||accounts.account_id",
+   "assignee_id|int|n|employees.employee_id",
+   "opened_at|datetime",
+   "first_response_at|datetime|n",
+   "closed_at|datetime|n",
+   "priority|varchar(10)|n",
+   "subject|varchar(200)|n"
+  ]
+ },
+ "kinds": {
+  "employees": "dimension",
+  "departments": "dim/lookup",
+  "timesheets": "fact",
+  "accounts": "dimension",
+  "plans": "dimension",
+  "subscriptions": "fact",
+  "page_views": "fact",
+  "tickets": "fact"
+ }
+}

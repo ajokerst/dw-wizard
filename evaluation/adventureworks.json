@@ -1,0 +1,171 @@
+{
+  "name": "AdventureWorks2022 -> AdventureWorksDW2022",
+  "domain": "Manufacturing / retail",
+  "schema": "../tests/fixtures/adventureworks_schema.json",
+  "notes": "Answer key from Microsoft's AdventureWorksDW2022 (MIT sample), plus reviewed calls for source tables with no separate DW table (lookups are scored as dimensions; logs, version and archive tables are excluded).",
+  "tables": {
+    "Department": {"kind": "dimension"},
+    "Employee": {"kind": "dimension", "dw_table": "DimEmployee"},
+    "Shift": {"kind": "dimension"},
+    "Address": {"kind": "dimension", "dw_table": "DimGeography"},
+    "AddressType": {"kind": "dimension"},
+    "BusinessEntity": {"kind": "dimension"},
+    "ContactType": {"kind": "dimension"},
+    "CountryRegion": {"kind": "dimension"},
+    "Person": {"kind": "dimension", "dw_table": "DimCustomer / DimEmployee"},
+    "PhoneNumberType": {"kind": "dimension"},
+    "StateProvince": {"kind": "dimension", "dw_table": "DimGeography"},
+    "Product": {"kind": "dimension", "dw_table": "DimProduct"},
+    "ProductCategory": {"kind": "dimension", "dw_table": "DimProductCategory"},
+    "ProductSubcategory": {"kind": "dimension", "dw_table": "DimProductSubcategory"},
+    "ProductModel": {"kind": "dimension"},
+    "ProductDescription": {"kind": "dimension"},
+    "ProductPhoto": {"kind": "dimension"},
+    "Illustration": {"kind": "dimension"},
+    "Document": {"kind": "dimension"},
+    "Location": {"kind": "dimension"},
+    "Culture": {"kind": "dimension"},
+    "ScrapReason": {"kind": "dimension"},
+    "UnitMeasure": {"kind": "dimension"},
+    "ShipMethod": {"kind": "dimension"},
+    "Vendor": {"kind": "dimension"},
+    "CreditCard": {"kind": "dimension"},
+    "Currency": {"kind": "dimension", "dw_table": "DimCurrency"},
+    "Customer": {"kind": "dimension", "dw_table": "DimCustomer"},
+    "Store": {"kind": "dimension", "dw_table": "DimReseller"},
+    "SalesTerritory": {"kind": "dimension", "dw_table": "DimSalesTerritory"},
+    "SalesPerson": {"kind": "dimension", "note": "Employee role with sales attributes; quotas also live in FactSalesQuota"},
+    "SalesReason": {"kind": "dimension", "dw_table": "DimSalesReason"},
+    "SpecialOffer": {"kind": "dimension", "dw_table": "DimPromotion"},
+    "EmployeeDepartmentHistory": {"kind": "bridge"},
+    "BusinessEntityAddress": {"kind": "bridge"},
+    "BusinessEntityContact": {"kind": "bridge"},
+    "PersonPhone": {"kind": "bridge"},
+    "ProductDocument": {"kind": "bridge"},
+    "ProductModelIllustration": {"kind": "bridge"},
+    "ProductModelProductDescriptionCulture": {"kind": "bridge"},
+    "ProductProductPhoto": {"kind": "bridge"},
+    "CountryRegionCurrency": {"kind": "bridge"},
+    "PersonCreditCard": {"kind": "bridge"},
+    "SalesOrderHeaderSalesReason": {"kind": "bridge"},
+    "SpecialOfferProduct": {"kind": "bridge"},
+    "EmployeePayHistory": {"kind": "fact"},
+    "ProductCostHistory": {"kind": "fact"},
+    "ProductInventory": {"kind": "fact", "dw_table": "FactProductInventory"},
+    "ProductListPriceHistory": {"kind": "fact"},
+    "TransactionHistory": {"kind": "fact"},
+    "WorkOrder": {"kind": "fact"},
+    "WorkOrderRouting": {"kind": "fact"},
+    "PurchaseOrderDetail": {"kind": "fact"},
+    "PurchaseOrderHeader": {"kind": "fact"},
+    "CurrencyRate": {"kind": "fact", "dw_table": "FactCurrencyRate"},
+    "SalesOrderDetail": {"kind": "fact", "dw_table": "FactInternetSales / FactResellerSales"},
+    "SalesOrderHeader": {"kind": "fact"},
+    "SalesPersonQuotaHistory": {"kind": "fact", "dw_table": "FactSalesQuota"},
+    "AWBuildVersion": {"kind": "exclude", "note": "application version row"},
+    "DatabaseLog": {"kind": "exclude", "note": "DDL log"},
+    "ErrorLog": {"kind": "exclude", "note": "application error log"},
+    "Password": {"kind": "exclude", "note": "credentials, not warehouse data"},
+    "TransactionHistoryArchive": {"kind": "exclude", "note": "archive copy of TransactionHistory"}
+  },
+  "header_lines": [
+    ["PurchaseOrderHeader", "PurchaseOrderDetail"],
+    ["SalesOrderHeader", "SalesOrderDetail"]
+  ],
+  "facts": {
+    "EmployeePayHistory": {
+      "grain": ["BusinessEntityID", "RateChangeDate"],
+      "measures_additivity": {"Rate": "non_additive"},
+      "links": {"Employee": 1}
+    },
+    "ProductCostHistory": {
+      "grain": ["ProductID", "StartDate"],
+      "measures_additivity": {"StandardCost": "non_additive"},
+      "links": {"Product": 1}
+    },
+    "ProductListPriceHistory": {
+      "grain": ["ProductID", "StartDate"],
+      "measures_additivity": {"ListPrice": "non_additive"},
+      "links": {"Product": 1}
+    },
+    "ProductInventory": {
+      "grain": ["ProductID", "LocationID"],
+      "measures_additivity": {"Quantity": "semi_additive"},
+      "links": {"Product": 1, "Location": 1}
+    },
+    "TransactionHistory": {
+      "grain": ["TransactionID"],
+      "measures_additivity": {"Quantity": "additive", "ActualCost": "additive"},
+      "links": {"Product": 1}
+    },
+    "WorkOrder": {
+      "grain": ["WorkOrderID"],
+      "measures_additivity": {
+        "OrderQty": "additive",
+        "StockedQty": "additive",
+        "ScrappedQty": "additive"
+      },
+      "links": {"Product": 1, "ScrapReason": 1}
+    },
+    "WorkOrderRouting": {
+      "grain": ["WorkOrderID", "ProductID", "OperationSequence"],
+      "measures_additivity": {
+        "ActualResourceHrs": "additive",
+        "PlannedCost": "additive",
+        "ActualCost": "additive"
+      },
+      "links": {"Product": 1, "Location": 1}
+    },
+    "PurchaseOrderDetail": {
+      "grain": ["PurchaseOrderID", "PurchaseOrderDetailID"],
+      "measures_additivity": {
+        "OrderQty": "additive",
+        "UnitPrice": "non_additive",
+        "LineTotal": "additive",
+        "ReceivedQty": "additive",
+        "RejectedQty": "additive",
+        "StockedQty": "additive"
+      },
+      "links": {"Product": 1, "Employee": 1, "Vendor": 1, "ShipMethod": 1}
+    },
+    "CurrencyRate": {
+      "grain": ["CurrencyRateID"],
+      "measures_additivity": {
+        "AverageRate": "non_additive",
+        "EndOfDayRate": "non_additive"
+      },
+      "links": {"Currency": 2}
+    },
+    "SalesOrderDetail": {
+      "grain": ["SalesOrderID", "SalesOrderDetailID"],
+      "measures_additivity": {
+        "OrderQty": "additive",
+        "UnitPrice": "non_additive",
+        "UnitPriceDiscount": "non_additive",
+        "LineTotal": "additive"
+      },
+      "links": {
+        "Product": 1,
+        "SpecialOffer": 1,
+        "Customer": 1,
+        "Address": 2,
+        "ShipMethod": 1,
+        "SalesTerritory": 1,
+        "CreditCard": 1
+      }
+    },
+    "SalesPersonQuotaHistory": {
+      "grain": ["BusinessEntityID", "QuotaDate"],
+      "measures_additivity": {"SalesQuota": "semi_additive"},
+      "links": {"SalesPerson": 1}
+    }
+  },
+  "conformed_dimensions": {
+    "Product": [
+      "SalesOrderDetail", "PurchaseOrderDetail", "ProductInventory", "TransactionHistory",
+      "WorkOrder", "WorkOrderRouting", "ProductCostHistory", "ProductListPriceHistory"
+    ],
+    "Location": ["ProductInventory", "WorkOrderRouting"],
+    "Employee": ["PurchaseOrderDetail", "EmployeePayHistory"]
+  }
+}

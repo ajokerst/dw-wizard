@@ -1,0 +1,167 @@
+{
+  "dataset": "Microsoft WideWorldImportersDW",
+  "source_url": "https://learn.microsoft.com/en-us/sql/samples/wide-world-importers-dw-database-catalog?view=sql-server-ver17",
+  "as_of": "2026-12-20",
+  "dimensions": [
+    {
+      "table": "City",
+      "source_tables": [
+        "Application.Cities",
+        "Application.StateProvinces",
+        "Application.Countries"
+      ],
+      "notes": "Geographic roll-up; source mapping documented."
+    },
+    {
+      "table": "Customer",
+      "source_tables": [
+        "Sales.Customers",
+        "Sales.BuyingGroups",
+        "Sales.CustomerCategories"
+      ],
+      "notes": "Customer enriched with buying group and category."
+    },
+    {
+      "table": "Date",
+      "source_tables": [],
+      "notes": "Generated date dimension; financial year starts November 1 per Microsoft catalog."
+    },
+    {
+      "table": "Employee",
+      "source_tables": [
+        "Application.People"
+      ],
+      "notes": "People records used as employee dimension; role filtering needs ETL inspection."
+    },
+    {
+      "table": "StockItem",
+      "source_tables": [
+        "Warehouse.StockItems",
+        "Warehouse.Colors",
+        "Warehouse.PackageTypes"
+      ],
+      "notes": "DW catalog writes PackageType singular; OLTP catalog lists PackageTypes plural. Verify exact DDL."
+    },
+    {
+      "table": "Supplier",
+      "source_tables": [
+        "Purchasing.Suppliers",
+        "Purchasing.SupplierCategories"
+      ],
+      "notes": "Supplier enriched with category."
+    },
+    {
+      "table": "PaymentMethod",
+      "source_tables": [
+        "Application.PaymentMethods"
+      ],
+      "notes": "Reference dimension."
+    },
+    {
+      "table": "TransactionType",
+      "source_tables": [
+        "Application.TransactionTypes"
+      ],
+      "notes": "Reference dimension."
+    }
+  ],
+  "facts": [
+    {
+      "table": "Order",
+      "source_tables": [
+        "Sales.Orders",
+        "Sales.OrderLines"
+      ],
+      "candidate_grain": "One row per order line",
+      "fact_type": "transaction",
+      "grain_status": "inferred from header/detail composition; verify target DDL/key",
+      "measure_candidates": [
+        "Quantity",
+        "UnitPrice",
+        "TaxRate",
+        "PickedQuantity",
+        "LineProfit"
+      ],
+      "notes": "Order, sales, and fulfillment analytics."
+    },
+    {
+      "table": "Sale",
+      "source_tables": [
+        "Sales.Invoices",
+        "Sales.InvoiceLines"
+      ],
+      "candidate_grain": "One row per invoice line",
+      "fact_type": "transaction",
+      "grain_status": "inferred from header/detail composition; verify target DDL/key",
+      "measure_candidates": [
+        "Quantity",
+        "UnitPrice",
+        "TaxRate",
+        "ExtendedPrice"
+      ],
+      "notes": "Invoice/sales analytics; distinct from order process."
+    },
+    {
+      "table": "Purchase",
+      "source_tables": [
+        "Purchasing.PurchaseOrderLines"
+      ],
+      "candidate_grain": "One row per purchase order line",
+      "fact_type": "transaction",
+      "grain_status": "inferred from detail-line source; verify target DDL",
+      "measure_candidates": [
+        "OrderedOuters",
+        "ReceivedOuters",
+        "ExpectedUnitPricePerOuter"
+      ],
+      "notes": "Expected versus actual lead-time analytics."
+    },
+    {
+      "table": "Transaction",
+      "source_tables": [
+        "Sales.CustomerTransactions",
+        "Purchasing.SupplierTransactions"
+      ],
+      "candidate_grain": "One row per customer or supplier financial transaction",
+      "fact_type": "transaction",
+      "grain_status": "inferred from source event tables; verify target union/design",
+      "measure_candidates": [
+        "TransactionAmount",
+        "AmountOutstanding"
+      ],
+      "notes": "Confirm whether target unifies customer and supplier transactions."
+    },
+    {
+      "table": "Movement",
+      "source_tables": [
+        "Warehouse.StockItemTransactions"
+      ],
+      "candidate_grain": "One row per stock-item movement transaction",
+      "fact_type": "transaction",
+      "grain_status": "inferred; verify actual source object and target DDL",
+      "measure_candidates": [
+        "Quantity"
+      ],
+      "notes": "DW catalog says Warehouse.StockTransactions; OLTP catalog says Warehouse.StockItemTransactions."
+    },
+    {
+      "table": "Stock Holding",
+      "source_tables": [
+        "Warehouse.StockItemHoldings"
+      ],
+      "candidate_grain": "One row per stock item at represented capture/load point",
+      "fact_type": "current_state",
+      "grain_status": "candidate; verify ETL history and target key",
+      "measure_candidates": [
+        "QuantityOnHand",
+        "LastCostPrice"
+      ],
+      "notes": "OLTP catalog calls holdings non-temporal and frequently updated; do not call periodic snapshot without evidence."
+    }
+  ],
+  "notes": [
+    "Microsoft documents a daily ETL process and star-schema target over the normalized OLTP source.",
+    "Integration staging tables are omitted from the documented fact/dimension inventory.",
+    "Column mappings, surrogate-key policy, all date roles, SCD policies, and detailed transformations require actual DDL/ETL inspection."
+  ]
+}

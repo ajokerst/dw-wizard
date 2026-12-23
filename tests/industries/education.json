@@ -1,0 +1,54 @@
+{
+ "tables": {
+  "students": [
+   "student_id|int|k",
+   "full_name|varchar(80)|n",
+   "enrolled_on|date|n"
+  ],
+  "courses": [
+   "course_id|int|k",
+   "course_title|varchar(80)|n",
+   "credits|int|n"
+  ],
+  "teachers": [
+   "teacher_id|int|k",
+   "teacher_name|varchar(80)|n"
+  ],
+  "sections": [
+   "section_id|int|k",
+   "course_id|int||courses.course_id",
+   "teacher_id|int||teachers.teacher_id",
+   "term|varchar(10)|n"
+  ],
+  "enrollments": [
+   "enrollment_id|int|k",
+   "student_id|int||students.student_id",
+   "section_id|int||sections.section_id",
+   "enrolled_date|date",
+   "final_grade|varchar(2)|n"
+  ],
+  "attendance": [
+   "student_id|int|k|students.student_id",
+   "section_id|int|k|sections.section_id",
+   "class_date|date|k",
+   "is_present|bit",
+   "is_late|bit"
+  ],
+  "exam_results": [
+   "exam_result_id|int|k",
+   "student_id|int||students.student_id",
+   "course_id|int||courses.course_id",
+   "exam_date|date",
+   "score|decimal(5,2)"
+  ]
+ },
+ "kinds": {
+  "students": "dimension",
+  "courses": "dimension",
+  "teachers": "dimension",
+  "sections": "dimension",
+  "enrollments": "fact",
+  "attendance": "fact",
+  "exam_results": "fact"
+ }
+}

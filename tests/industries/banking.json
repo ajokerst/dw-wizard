@@ -1,0 +1,49 @@
+{
+ "tables": {
+  "accounts": [
+   "account_id|int|k",
+   "holder_id|int||holders.holder_id",
+   "branch_id|int||branches.branch_id",
+   "account_type|varchar(20)|n",
+   "opened_date|date",
+   "interest_rate|decimal(6,4)|n"
+  ],
+  "holders": [
+   "holder_id|int|k",
+   "full_name|varchar(80)|n",
+   "risk_rating|varchar(10)|n"
+  ],
+  "branches": [
+   "branch_id|int|k",
+   "branch_name|varchar(50)|n"
+  ],
+  "postings": [
+   "posting_id|bigint|k",
+   "account_id|int||accounts.account_id",
+   "posted_at|datetime",
+   "amount|decimal(14,2)",
+   "posting_code|char(3)|n"
+  ],
+  "daily_balances": [
+   "account_id|int|k|accounts.account_id",
+   "balance_date|date|k",
+   "closing_balance|decimal(14,2)"
+  ],
+  "loans": [
+   "loan_id|int|k",
+   "holder_id|int||holders.holder_id",
+   "principal_amount|decimal(14,2)",
+   "approved_date|date|n",
+   "funded_date|date|n",
+   "closed_date|date|n"
+  ]
+ },
+ "kinds": {
+  "accounts": "dimension",
+  "holders": "dimension",
+  "branches": "dimension",
+  "postings": "fact",
+  "daily_balances": "fact",
+  "loans": "fact"
+ }
+}

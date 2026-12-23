@@ -1,0 +1,84 @@
+{
+ "tables": {
+  "patients": [
+   "patient_id|int|k",
+   "first_name|varchar(50)|n",
+   "last_name|varchar(50)|n",
+   "birth_date|date|n",
+   "gender|char(1)|n",
+   "zip|varchar(10)|n"
+  ],
+  "providers": [
+   "provider_id|int|k",
+   "provider_name|varchar(80)|n",
+   "specialty|varchar(50)|n",
+   "facility_id|int|n|facilities.facility_id"
+  ],
+  "facilities": [
+   "facility_id|int|k",
+   "facility_name|varchar(80)|n",
+   "city|varchar(50)|n"
+  ],
+  "diagnoses": [
+   "diagnosis_code|varchar(10)|k",
+   "description|varchar(200)|n"
+  ],
+  "payers": [
+   "payer_id|int|k",
+   "payer_name|varchar(80)|n",
+   "plan_type|varchar(20)|n"
+  ],
+  "encounters": [
+   "encounter_id|int|k",
+   "patient_id|int||patients.patient_id",
+   "provider_id|int||providers.provider_id",
+   "facility_id|int||facilities.facility_id",
+   "admit_date|datetime",
+   "discharge_date|datetime|n",
+   "encounter_type|varchar(20)|n"
+  ],
+  "encounter_diagnoses": [
+   "encounter_id|int|k|encounters.encounter_id",
+   "diagnosis_code|varchar(10)|k|diagnoses.diagnosis_code",
+   "diagnosis_rank|int|n"
+  ],
+  "claims": [
+   "claim_id|int|k",
+   "encounter_id|int||encounters.encounter_id",
+   "payer_id|int||payers.payer_id",
+   "submitted_date|date",
+   "paid_date|date|n",
+   "billed_amount|decimal(12,2)",
+   "allowed_amount|decimal(12,2)|n",
+   "paid_amount|decimal(12,2)|n"
+  ],
+  "lab_results": [
+   "result_id|int|k",
+   "encounter_id|int||encounters.encounter_id",
+   "patient_id|int||patients.patient_id",
+   "test_code|varchar(20)",
+   "result_value|decimal(12,4)|n",
+   "collected_at|datetime"
+  ],
+  "appointments": [
+   "appointment_id|int|k",
+   "patient_id|int||patients.patient_id",
+   "provider_id|int||providers.provider_id",
+   "scheduled_at|datetime",
+   "checked_in_at|datetime|n",
+   "status|varchar(20)|n"
+  ]
+ },
+ "kinds": {
+  "patients": "dimension",
+  "providers": "dimension",
+  "facilities": "dimension",
+  "diagnoses": "dim/lookup",
+  "payers": "dimension",
+  "encounters": "fact",
+  "encounter_diagnoses": "bridge",
+  "claims": "fact",
+  "lab_results": "fact",
+  "appointments": "fact"
+ }
+}

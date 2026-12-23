@@ -1,0 +1,140 @@
+{
+  "source": "WideWorldImporters",
+  "target": "WideWorldImportersDW",
+  "mappings": [
+    {
+      "target": "Dimension.City",
+      "source_tables": [
+        "Application.Cities",
+        "Application.StateProvinces",
+        "Application.Countries"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Dimension.Customer",
+      "source_tables": [
+        "Sales.Customers",
+        "Sales.BuyingGroups",
+        "Sales.CustomerCategories"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Dimension.Date",
+      "source_tables": [],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Dimension.Employee",
+      "source_tables": [
+        "Application.People"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Dimension.StockItem",
+      "source_tables": [
+        "Warehouse.StockItems",
+        "Warehouse.Colors",
+        "Warehouse.PackageTypes"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Dimension.Supplier",
+      "source_tables": [
+        "Purchasing.Suppliers",
+        "Purchasing.SupplierCategories"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Dimension.PaymentMethod",
+      "source_tables": [
+        "Application.PaymentMethods"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Dimension.TransactionType",
+      "source_tables": [
+        "Application.TransactionTypes"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog"
+    },
+    {
+      "target": "Fact.Order",
+      "source_tables": [
+        "Sales.Orders",
+        "Sales.OrderLines"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog; grain is provisional"
+    },
+    {
+      "target": "Fact.Sale",
+      "source_tables": [
+        "Sales.Invoices",
+        "Sales.InvoiceLines"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog; grain is provisional"
+    },
+    {
+      "target": "Fact.Purchase",
+      "source_tables": [
+        "Purchasing.PurchaseOrderLines"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog; grain is provisional"
+    },
+    {
+      "target": "Fact.Transaction",
+      "source_tables": [
+        "Sales.CustomerTransactions",
+        "Purchasing.SupplierTransactions"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog; grain is provisional"
+    },
+    {
+      "target": "Fact.Movement",
+      "source_tables": [
+        "Warehouse.StockItemTransactions"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog; grain is provisional"
+    },
+    {
+      "target": "Fact.Stock Holding",
+      "source_tables": [
+        "Warehouse.StockItemHoldings"
+      ],
+      "mapping_level": "table",
+      "evidence": "Microsoft DW catalog; grain is provisional"
+    }
+  ],
+  "known_discrepancies": [
+    {
+      "topic": "Movement source object",
+      "oltp_catalog": "Warehouse.StockItemTransactions",
+      "dw_catalog_text": "Warehouse.StockTransactions",
+      "resolution": "Inspect shipped DDL, Integration procedures, and target load SQL."
+    },
+    {
+      "topic": "StockItem package type object",
+      "oltp_catalog": "Warehouse.PackageTypes",
+      "dw_catalog_text": "Warehouse.PackageType",
+      "resolution": "Inspect shipped DDL; do not silently normalize singular/plural."
+    }
+  ]
+}

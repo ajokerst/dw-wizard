@@ -1,0 +1,63 @@
+{
+ "tables": {
+  "subscribers": [
+   "subscriber_id|int|k",
+   "full_name|varchar(80)|n",
+   "segment|varchar(20)|n"
+  ],
+  "towers": [
+   "tower_id|int|k",
+   "tower_name|varchar(50)|n",
+   "latitude|decimal(9,6)|n",
+   "longitude|decimal(9,6)|n"
+  ],
+  "rate_plans": [
+   "rate_plan_id|int|k",
+   "plan_name|varchar(50)|n",
+   "monthly_price|decimal(8,2)|n"
+  ],
+  "call_records": [
+   "call_id|bigint|k",
+   "subscriber_id|int||subscribers.subscriber_id",
+   "tower_id|int||towers.tower_id",
+   "started_at|datetime",
+   "duration_seconds|int",
+   "charge_amount|decimal(10,4)|n"
+  ],
+  "data_usage_daily": [
+   "subscriber_id|int|k|subscribers.subscriber_id",
+   "usage_date|date|k",
+   "megabytes|decimal(14,3)"
+  ],
+  "bills": [
+   "bill_id|int|k",
+   "subscriber_id|int||subscribers.subscriber_id",
+   "rate_plan_id|int||rate_plans.rate_plan_id",
+   "billed_on|date",
+   "due_on|date|n"
+  ],
+  "bill_items": [
+   "bill_id|int|k|bills.bill_id",
+   "item_no|int|k",
+   "description|varchar(80)|n",
+   "item_amount|decimal(10,2)"
+  ],
+  "outages": [
+   "outage_id|int|k",
+   "tower_id|int||towers.tower_id",
+   "began_at|datetime",
+   "restored_at|datetime|n",
+   "customers_affected|int|n"
+  ]
+ },
+ "kinds": {
+  "subscribers": "dimension",
+  "towers": "dimension",
+  "rate_plans": "dimension",
+  "call_records": "fact",
+  "data_usage_daily": "fact",
+  "bills": "fact",
+  "bill_items": "fact",
+  "outages": "fact"
+ }
+}

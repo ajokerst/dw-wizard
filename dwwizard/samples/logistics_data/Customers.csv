@@ -1,0 +1,7 @@
+CustomerID,CustName,Addr1,City,StateCd,StatusCd,CreatedDt
+1,Contoso Foods,100 High St,Columbus,OH,A,2024-03-01 09:00:00
+2,Litware Supply,22 Pier Rd,Cleveland,OH,A,2024-05-12 14:30:00
+3,Proseware Hardware,9 Main St,Springfield,OH,A,2025-01-20 08:15:00
+4,Adatum Grain Co,4410 County Rd 7,Dayton,OH,I,2023-11-02 10:00:00
+5,Wingtip Paper,77 Mill Ave,,OH,A,2025-06-30 16:45:00
+3,Proseware Hardware LLC,9 Main St,Springfield,OH,A,2025-01-20 08:15:00

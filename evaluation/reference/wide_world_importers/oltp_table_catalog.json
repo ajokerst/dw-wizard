@@ -1,0 +1,199 @@
+{
+  "dataset": "Microsoft WideWorldImporters OLTP",
+  "source_url": "https://learn.microsoft.com/en-us/sql/samples/wide-world-importers-oltp-database-catalog?view=sql-server-ver17",
+  "as_of": "2026-12-20",
+  "scope": "Documented data-schema table inventory; excludes views, stored procedures, and development/security objects.",
+  "tables": [
+    {
+      "schema": "Application",
+      "table": "SystemParameters",
+      "description": "System-wide configurable parameters",
+      "role_candidate": "configuration"
+    },
+    {
+      "schema": "Application",
+      "table": "People",
+      "description": "Users, contacts, staff, customers, suppliers, and other contacts",
+      "role_candidate": "person"
+    },
+    {
+      "schema": "Application",
+      "table": "Cities",
+      "description": "Cities referenced by addresses; includes spatial location",
+      "role_candidate": "geography"
+    },
+    {
+      "schema": "Application",
+      "table": "StateProvinces",
+      "description": "States/provinces and spatial boundaries",
+      "role_candidate": "geography"
+    },
+    {
+      "schema": "Application",
+      "table": "Countries",
+      "description": "Countries or regions and spatial boundaries",
+      "role_candidate": "geography"
+    },
+    {
+      "schema": "Application",
+      "table": "DeliveryMethods",
+      "description": "Delivery method reference values",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Application",
+      "table": "PaymentMethods",
+      "description": "Payment method reference values",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Application",
+      "table": "TransactionTypes",
+      "description": "Customer, supplier, or stock transaction types",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Purchasing",
+      "table": "Suppliers",
+      "description": "Supplier organizations",
+      "role_candidate": "master"
+    },
+    {
+      "schema": "Purchasing",
+      "table": "SupplierCategories",
+      "description": "Supplier categories",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Purchasing",
+      "table": "SupplierTransactions",
+      "description": "Supplier-related financial transactions",
+      "role_candidate": "transaction"
+    },
+    {
+      "schema": "Purchasing",
+      "table": "PurchaseOrders",
+      "description": "Supplier purchase order headers",
+      "role_candidate": "transaction_header"
+    },
+    {
+      "schema": "Purchasing",
+      "table": "PurchaseOrderLines",
+      "description": "Supplier purchase order detail lines",
+      "role_candidate": "transaction_detail"
+    },
+    {
+      "schema": "Sales",
+      "table": "Customers",
+      "description": "Customer organizations or individuals",
+      "role_candidate": "master"
+    },
+    {
+      "schema": "Sales",
+      "table": "CustomerCategories",
+      "description": "Customer categories",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Sales",
+      "table": "BuyingGroups",
+      "description": "Customer buying groups",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Sales",
+      "table": "CustomerTransactions",
+      "description": "Customer-related financial transactions",
+      "role_candidate": "transaction"
+    },
+    {
+      "schema": "Sales",
+      "table": "SpecialDeals",
+      "description": "Special pricing and discounts",
+      "role_candidate": "pricing_rule"
+    },
+    {
+      "schema": "Sales",
+      "table": "Orders",
+      "description": "Customer order headers",
+      "role_candidate": "transaction_header"
+    },
+    {
+      "schema": "Sales",
+      "table": "OrderLines",
+      "description": "Customer order detail lines",
+      "role_candidate": "transaction_detail"
+    },
+    {
+      "schema": "Sales",
+      "table": "Invoices",
+      "description": "Customer invoice headers",
+      "role_candidate": "transaction_header"
+    },
+    {
+      "schema": "Sales",
+      "table": "InvoiceLines",
+      "description": "Customer invoice detail lines",
+      "role_candidate": "transaction_detail"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "StockItems",
+      "description": "Stock item master records",
+      "role_candidate": "master"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "StockItemHoldings",
+      "description": "Frequently updated non-temporal stock item holdings",
+      "role_candidate": "current_state_candidate"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "StockGroups",
+      "description": "Stock item groups",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "StockItemStockGroups",
+      "description": "Many-to-many stock item to stock group assignments",
+      "role_candidate": "bridge_candidate"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "Colors",
+      "description": "Optional stock item colors",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "PackageTypes",
+      "description": "Stock item packaging types",
+      "role_candidate": "reference"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "StockItemTransactions",
+      "description": "Stock item movements such as receipts, sales, and write-offs",
+      "role_candidate": "transaction"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "VehicleTemperatures",
+      "description": "Regularly recorded vehicle chiller temperatures",
+      "role_candidate": "periodic_observation"
+    },
+    {
+      "schema": "Warehouse",
+      "table": "ColdRoomTemperatures",
+      "description": "Regularly recorded cold-room chiller temperatures",
+      "role_candidate": "periodic_observation"
+    }
+  ],
+  "limitations": [
+    "Table-level inventory only; not a complete column-level DDL dump.",
+    "Extract exact columns, types, PK/FK, indexes, extended properties, and row counts from the restored sample using included SQL.",
+    "Role candidates are hypotheses, not expert labels."
+  ]
+}

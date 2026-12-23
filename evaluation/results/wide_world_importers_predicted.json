@@ -1,0 +1,355 @@
+{
+ "business_process": "predicted by DW Wizard rules engine 0.4.0",
+ "facts": [
+  {
+   "name": "fact_purchase_order_line",
+   "grain": "One row per PurchaseOrderLineID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Purchasing.PurchaseOrderLines",
+    "Purchasing.PurchaseOrders"
+   ],
+   "measures": [
+    {
+     "name": "ExpectedUnitPricePerOuter",
+     "additivity": "non_additive"
+    }
+   ],
+   "date_roles": [
+    "LastReceiptDate",
+    "OrderDate",
+    "ExpectedDeliveryDate"
+   ]
+  },
+  {
+   "name": "fact_supplier_transaction",
+   "grain": "One row per SupplierTransactionID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Purchasing.SupplierTransactions"
+   ],
+   "measures": [
+    {
+     "name": "AmountExcludingTax",
+     "additivity": "additive"
+    },
+    {
+     "name": "TaxAmount",
+     "additivity": "additive"
+    },
+    {
+     "name": "TransactionAmount",
+     "additivity": "additive"
+    },
+    {
+     "name": "OutstandingBalance",
+     "additivity": "semi_additive"
+    }
+   ],
+   "date_roles": [
+    "TransactionDate",
+    "FinalizationDate"
+   ]
+  },
+  {
+   "name": "fact_customer_transaction",
+   "grain": "One row per CustomerTransactionID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Sales.CustomerTransactions"
+   ],
+   "measures": [
+    {
+     "name": "AmountExcludingTax",
+     "additivity": "additive"
+    },
+    {
+     "name": "TaxAmount",
+     "additivity": "additive"
+    },
+    {
+     "name": "TransactionAmount",
+     "additivity": "additive"
+    },
+    {
+     "name": "OutstandingBalance",
+     "additivity": "semi_additive"
+    }
+   ],
+   "date_roles": [
+    "TransactionDate",
+    "FinalizationDate"
+   ]
+  },
+  {
+   "name": "fact_invoice_line",
+   "grain": "One row per InvoiceLineID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Sales.InvoiceLines",
+    "Sales.Invoices"
+   ],
+   "measures": [
+    {
+     "name": "Quantity",
+     "additivity": "additive"
+    },
+    {
+     "name": "UnitPrice",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "TaxRate",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "TaxAmount",
+     "additivity": "additive"
+    },
+    {
+     "name": "LineProfit",
+     "additivity": "additive"
+    },
+    {
+     "name": "ExtendedPrice",
+     "additivity": "additive"
+    }
+   ],
+   "date_roles": [
+    "InvoiceDate",
+    "ConfirmedDeliveryTime"
+   ]
+  },
+  {
+   "name": "fact_order_line",
+   "grain": "One row per OrderLineID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Sales.OrderLines",
+    "Sales.Orders"
+   ],
+   "measures": [
+    {
+     "name": "Quantity",
+     "additivity": "additive"
+    },
+    {
+     "name": "UnitPrice",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "TaxRate",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "PickedQuantity",
+     "additivity": "additive"
+    }
+   ],
+   "date_roles": [
+    "PickingCompletedWhen",
+    "OrderDate",
+    "ExpectedDeliveryDate",
+    "PickingCompletedWhen"
+   ]
+  },
+  {
+   "name": "fact_special_deal",
+   "grain": "One row per SpecialDealID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Sales.SpecialDeals"
+   ],
+   "measures": [
+    {
+     "name": "DiscountAmount",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "DiscountPercentage",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "UnitPrice",
+     "additivity": "non_additive"
+    }
+   ],
+   "date_roles": [
+    "StartDate",
+    "EndDate"
+   ]
+  },
+  {
+   "name": "fact_cold_room_temperature",
+   "grain": "One row per ColdRoomTemperatureID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Warehouse.ColdRoomTemperatures"
+   ],
+   "measures": [
+    {
+     "name": "Temperature",
+     "additivity": "non_additive"
+    }
+   ],
+   "date_roles": [
+    "RecordedWhen"
+   ]
+  },
+  {
+   "name": "fact_stock_item_holding",
+   "grain": "One row per StockItemID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Warehouse.StockItemHoldings"
+   ],
+   "measures": [
+    {
+     "name": "QuantityOnHand",
+     "additivity": "semi_additive"
+    },
+    {
+     "name": "LastStocktakeQuantity",
+     "additivity": "semi_additive"
+    },
+    {
+     "name": "LastCostPrice",
+     "additivity": "non_additive"
+    }
+   ],
+   "date_roles": []
+  },
+  {
+   "name": "fact_stock_item_transaction",
+   "grain": "One row per StockItemTransactionID",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Warehouse.StockItemTransactions"
+   ],
+   "measures": [
+    {
+     "name": "Quantity",
+     "additivity": "additive"
+    }
+   ],
+   "date_roles": [
+    "TransactionOccurredWhen"
+   ]
+  }
+ ],
+ "dimensions": [
+  {
+   "name": "dim_city",
+   "source_tables": [
+    "Application.Cities"
+   ],
+   "scd_type": 2
+  },
+  {
+   "name": "dim_delivery_method",
+   "source_tables": [
+    "Application.DeliveryMethods"
+   ],
+   "scd_type": 1
+  },
+  {
+   "name": "dim_payment_method",
+   "source_tables": [
+    "Application.PaymentMethods"
+   ],
+   "scd_type": 1
+  },
+  {
+   "name": "dim_person",
+   "source_tables": [
+    "Application.People"
+   ],
+   "scd_type": 2
+  },
+  {
+   "name": "dim_transaction_type",
+   "source_tables": [
+    "Application.TransactionTypes"
+   ],
+   "scd_type": 1
+  },
+  {
+   "name": "dim_supplier",
+   "source_tables": [
+    "Purchasing.Suppliers"
+   ],
+   "scd_type": 2
+  },
+  {
+   "name": "dim_buying_group",
+   "source_tables": [
+    "Sales.BuyingGroups"
+   ],
+   "scd_type": 1
+  },
+  {
+   "name": "dim_customer_category",
+   "source_tables": [
+    "Sales.CustomerCategories"
+   ],
+   "scd_type": 1
+  },
+  {
+   "name": "dim_customer",
+   "source_tables": [
+    "Sales.Customers"
+   ],
+   "scd_type": 2
+  },
+  {
+   "name": "dim_package_type",
+   "source_tables": [
+    "Warehouse.PackageTypes"
+   ],
+   "scd_type": 1
+  },
+  {
+   "name": "dim_stock_group",
+   "source_tables": [
+    "Warehouse.StockGroups"
+   ],
+   "scd_type": 1
+  },
+  {
+   "name": "dim_stock_item",
+   "source_tables": [
+    "Warehouse.StockItems"
+   ],
+   "scd_type": 2
+  }
+ ],
+ "bridges": [
+  {
+   "name": "bridge_stock_item_stock_group",
+   "source_tables": [
+    "Warehouse.StockItemStockGroups"
+   ]
+  }
+ ],
+ "warnings": [
+  "17 history/archive copies left out of the warehouse (see step 2 notes)",
+  "wwi.application.cities: spatial column(s) Location land as text; extract them as well-known text (for SQL Server, column.STAsText())",
+  "wwi.application.countries: spatial column(s) Border land as text; extract them as well-known text (for SQL Server, column.STAsText())",
+  "wwi.application.stateprovinces: spatial column(s) Border land as text; extract them as well-known text (for SQL Server, column.STAsText())",
+  "wwi.application.systemparameters: spatial column(s) DeliveryLocation land as text; extract them as well-known text (for SQL Server, column.STAsText())",
+  "wwi.purchasing.suppliers: spatial column(s) DeliveryLocation land as text; extract them as well-known text (for SQL Server, column.STAsText())",
+  "wwi.sales.customers: spatial column(s) DeliveryLocation land as text; extract them as well-known text (for SQL Server, column.STAsText())",
+  "wwi.application.systemparameters has no type (step 2); it stays in silver only",
+  "wwi.warehouse.vehicletemperatures has no type (step 2); it stays in silver only",
+  "state_province: copied country_name, country_formal_name, country_iso_alpha_3_code, country_iso_numeric_code, country_type, country_latest_recorded_population, country_continent, country_region, country_subregion from Countries (lookup folded in)",
+  "city: copied state_province_code, state_province_name, state_province_sales_territory, state_province_latest_recorded_population, country_name, country_formal_name, country_iso_alpha_3_code, country_iso_numeric_code, country_type, country_latest_recorded_population, country_continent, country_region, country_subregion from StateProvinces (lookup folded in)",
+  "stock_item: copied unit_package_name from PackageTypes; outer_package_name from PackageTypes; color_name from Colors (lookup folded in)",
+  "supplier: copied delivery_method_name from DeliveryMethods; supplier_category_name from SupplierCategories (lookup folded in)",
+  "customer: copied delivery_method_name from DeliveryMethods; customer_category_name from CustomerCategories; buying_group_name from BuyingGroups (lookup folded in)",
+  "Folded into their dimension, so no separate dimension: Colors, Countries, StateProvinces, SupplierCategories",
+  "fact_purchase_order_line: one row per line, with purchase_order dimensions and dates copied onto each line; no separate fact_purchase_order",
+  "fact_invoice_line: one row per line, with invoice dimensions and dates copied onto each line; no separate fact_invoice",
+  "fact_order_line: one row per line, with order dimensions and dates copied onto each line; no separate fact_order",
+  "fact_invoice_line: invoice amounts left off because they would repeat on every line (total_dry_items, total_chiller_items); choose 'Both facts' in step 2 to keep a header fact"
+ ]
+}

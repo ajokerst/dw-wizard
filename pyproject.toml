@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dw-wizard"
+version = "0.8.0"
+description = "Design, test and generate a medallion data warehouse from source schemas"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Alex Jokerst" }]
+dependencies = [
+    "fastapi>=0.168,<1",
+    "uvicorn>=0.58,<1",
+    "pydantic>=2.14,<3",
+    "python-multipart>=0.0.37",
+    "sqlglot>=30.41,<31",       # generated SQL depends on it: stay on the tested major
+    "duckdb>=2.0,<3",
+    "openpyxl>=3.1,<4",          # Excel data files
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.3,<4"]
+sqlserver = ["pyodbc>=5.5,<6"]          # also needs Microsoft ODBC Driver 18 for SQL Server
+anthropic = ["anthropic>=2.22,<3"]
+all = ["dw-wizard[postgres,sqlserver,anthropic]"]
+dev = ["jsonschema>=4", "dw-wizard[all]", "pytest>=9", "httpx>=0.29", "playwright>=1.66", "pyflakes"]
+
+[project.scripts]
+dw-wizard = "dwwizard.cli:main"
+
+[tool.setuptools]
+packages = ["dwwizard", "dwwizard.ingest"]
+
+[tool.setuptools.package-data]
+dwwizard = [
+    "default_config.toml",
+    "lineage.html",
+    "samples/*.csv",
+    "samples/logistics_data/*.csv",
+    "web/*",
+    "web/assets/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

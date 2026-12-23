@@ -1,0 +1,77 @@
+{
+ "tables": {
+  "stores": [
+   "store_id|int|k",
+   "store_name|varchar(50)|n",
+   "city|varchar(50)|n",
+   "opened_date|date|n"
+  ],
+  "products": [
+   "sku|varchar(20)|k",
+   "product_name|varchar(80)|n",
+   "brand|varchar(40)|n",
+   "list_price|decimal(10,2)|n",
+   "category_id|int|n|categories.category_id"
+  ],
+  "categories": [
+   "category_id|int|k",
+   "category_name|varchar(40)|n"
+  ],
+  "loyalty_members": [
+   "member_id|int|k",
+   "email|varchar(80)|n",
+   "points_balance|int|n",
+   "joined_date|date|n"
+  ],
+  "promotions": [
+   "promo_id|int|k",
+   "promo_name|varchar(60)|n",
+   "discount_pct|decimal(5,2)|n",
+   "start_date|date",
+   "end_date|date|n"
+  ],
+  "pos_transactions": [
+   "transaction_id|bigint|k",
+   "store_id|int||stores.store_id",
+   "member_id|int|n|loyalty_members.member_id",
+   "transaction_time|datetime",
+   "tender_type|varchar(20)|n",
+   "total_amount|decimal(10,2)"
+  ],
+  "pos_transaction_items": [
+   "transaction_id|bigint|k|pos_transactions.transaction_id",
+   "line_no|int|k",
+   "sku|varchar(20)||products.sku",
+   "promo_id|int|n|promotions.promo_id",
+   "quantity|int",
+   "unit_price|decimal(10,2)",
+   "discount_amount|decimal(10,2)|n",
+   "net_amount|decimal(10,2)"
+  ],
+  "inventory_daily": [
+   "store_id|int|k|stores.store_id",
+   "sku|varchar(20)|k|products.sku",
+   "snapshot_date|date|k",
+   "on_hand_qty|int",
+   "on_order_qty|int|n"
+  ],
+  "returns": [
+   "return_id|int|k",
+   "transaction_id|bigint||pos_transactions.transaction_id",
+   "sku|varchar(20)||products.sku",
+   "returned_at|datetime",
+   "refund_amount|decimal(10,2)"
+  ]
+ },
+ "kinds": {
+  "stores": "dimension",
+  "products": "dimension",
+  "categories": "dim/lookup",
+  "loyalty_members": "dimension",
+  "promotions": "dimension",
+  "pos_transactions": "fact",
+  "pos_transaction_items": "fact",
+  "inventory_daily": "fact",
+  "returns": "fact"
+ }
+}

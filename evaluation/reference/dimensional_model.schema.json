@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DW Wizard dimensional model",
+  "type": "object",
+  "required": [
+    "business_process",
+    "facts",
+    "dimensions"
+  ],
+  "properties": {
+    "business_process": {
+      "type": "string"
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "grain",
+          "fact_type"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "grain": {
+            "type": "string"
+          },
+          "fact_type": {
+            "enum": [
+              "transaction",
+              "periodic_snapshot",
+              "accumulating_snapshot",
+              "factless",
+              "current_state",
+              "unknown"
+            ]
+          },
+          "source_tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "measures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "additivity"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "additivity": {
+                  "enum": [
+                    "additive",
+                    "semi_additive",
+                    "non_additive",
+                    "unknown"
+                  ]
+                },
+                "aggregation_expression": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "date_roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "source_tables"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source_tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scd_type": {
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              "unknown"
+            ]
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "conformed_candidate": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "bridges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source_tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "weighting_rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

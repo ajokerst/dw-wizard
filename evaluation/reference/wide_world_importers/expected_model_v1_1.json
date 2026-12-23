@@ -1,0 +1,349 @@
+{
+ "business_process": "Wide World Importers sales, purchasing, inventory, and financial transactions",
+ "status": "v1.1: provisional, column names checked against WideWorldImporters metadata; not expert-certified",
+ "facts": [
+  {
+   "name": "FactOrder",
+   "grain": "One row per customer order line",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Sales.Orders",
+    "Sales.OrderLines"
+   ],
+   "measures": [
+    {
+     "name": "Quantity",
+     "additivity": "additive"
+    },
+    {
+     "name": "UnitPrice",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "TaxRate",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "PickedQuantity",
+     "additivity": "additive"
+    }
+   ],
+   "date_roles": [
+    "OrderDate",
+    "ExpectedDeliveryDate",
+    "PickingCompletedWhen"
+   ],
+   "confidence": 0.78,
+   "assumptions": [
+    "Candidate line grain inferred from source header/detail composition; confirm target key.",
+    "Exact measures/date roles must be checked against target DDL."
+   ]
+  },
+  {
+   "name": "FactSale",
+   "grain": "One row per invoice line",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Sales.Invoices",
+    "Sales.InvoiceLines"
+   ],
+   "measures": [
+    {
+     "name": "Quantity",
+     "additivity": "additive"
+    },
+    {
+     "name": "UnitPrice",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "TaxRate",
+     "additivity": "non_additive"
+    },
+    {
+     "name": "ExtendedPrice",
+     "additivity": "additive"
+    },
+    {
+     "name": "TaxAmount",
+     "additivity": "additive"
+    },
+    {
+     "name": "LineProfit",
+     "additivity": "additive"
+    }
+   ],
+   "date_roles": [
+    "InvoiceDate",
+    "ConfirmedDeliveryTime"
+   ],
+   "confidence": 0.78,
+   "assumptions": [
+    "Invoice-line grain is inferred; verify target fact key and measures.",
+    "Sales.Invoices.TotalDryItems and TotalChillerItems are header-level counts; WideWorldImportersDW Fact.Sale has similarly named columns, so check the ETL for how they are split per line before scoring them."
+   ]
+  },
+  {
+   "name": "FactPurchase",
+   "grain": "One row per purchase order line",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Purchasing.PurchaseOrders",
+    "Purchasing.PurchaseOrderLines"
+   ],
+   "measures": [
+    {
+     "name": "OrderedOuters",
+     "additivity": "additive"
+    },
+    {
+     "name": "ReceivedOuters",
+     "additivity": "additive"
+    },
+    {
+     "name": "ExpectedUnitPricePerOuter",
+     "additivity": "non_additive"
+    }
+   ],
+   "date_roles": [
+    "OrderDate",
+    "ExpectedDeliveryDate",
+    "LastReceiptDate"
+   ],
+   "confidence": 0.7,
+   "assumptions": [
+    "Header attributes may be denormalized; inspect ETL."
+   ]
+  },
+  {
+   "name": "FactTransaction",
+   "grain": "One row per customer or supplier financial transaction",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Sales.CustomerTransactions",
+    "Purchasing.SupplierTransactions"
+   ],
+   "measures": [
+    {
+     "name": "TransactionAmount",
+     "additivity": "additive"
+    },
+    {
+     "name": "OutstandingBalance",
+     "additivity": "semi_additive"
+    },
+    {
+     "name": "AmountExcludingTax",
+     "additivity": "additive"
+    },
+    {
+     "name": "TaxAmount",
+     "additivity": "additive"
+    }
+   ],
+   "date_roles": [
+    "TransactionDate",
+    "FinalizationDate"
+   ],
+   "confidence": 0.68,
+   "assumptions": [
+    "Confirm unified target design and whether outstanding amount is event or balance."
+   ]
+  },
+  {
+   "name": "FactMovement",
+   "grain": "One row per stock-item movement transaction",
+   "fact_type": "transaction",
+   "source_tables": [
+    "Warehouse.StockItemTransactions"
+   ],
+   "measures": [
+    {
+     "name": "Quantity",
+     "additivity": "additive"
+    }
+   ],
+   "date_roles": [
+    "TransactionOccurredWhen"
+   ],
+   "confidence": 0.68,
+   "assumptions": [
+    "Resolve StockItemTransactions versus StockTransactions from actual SQL scripts."
+   ]
+  },
+  {
+   "name": "FactStockHolding",
+   "grain": "One row per stock item at the represented capture/load point",
+   "fact_type": "current_state",
+   "source_tables": [
+    "Warehouse.StockItemHoldings"
+   ],
+   "measures": [
+    {
+     "name": "QuantityOnHand",
+     "additivity": "semi_additive"
+    },
+    {
+     "name": "LastCostPrice",
+     "additivity": "non_additive"
+    }
+   ],
+   "date_roles": [],
+   "confidence": 0.58,
+   "assumptions": [
+    "Do not classify as periodic snapshot without repeated dated captures."
+   ]
+  }
+ ],
+ "dimensions": [
+  {
+   "name": "DimCity",
+   "source_tables": [
+    "Application.Cities",
+    "Application.StateProvinces",
+    "Application.Countries"
+   ],
+   "scd_type": "unknown",
+   "conformed_candidate": true,
+   "confidence": 0.9,
+   "assumptions": [
+    "SCD policy not established by catalog."
+   ]
+  },
+  {
+   "name": "DimCustomer",
+   "source_tables": [
+    "Sales.Customers",
+    "Sales.BuyingGroups",
+    "Sales.CustomerCategories"
+   ],
+   "scd_type": "unknown",
+   "conformed_candidate": true,
+   "confidence": 0.9,
+   "assumptions": [
+    "SCD policy not established by catalog."
+   ]
+  },
+  {
+   "name": "DimDate",
+   "source_tables": [],
+   "scd_type": 0,
+   "conformed_candidate": true,
+   "confidence": 0.99,
+   "assumptions": [
+    "Generated date dimension; fiscal year starts Nov 1 per Microsoft catalog."
+   ]
+  },
+  {
+   "name": "DimEmployee",
+   "source_tables": [
+    "Application.People"
+   ],
+   "scd_type": "unknown",
+   "conformed_candidate": true,
+   "confidence": 0.75,
+   "assumptions": [
+    "Filter/map People rows to employee role."
+   ]
+  },
+  {
+   "name": "DimStockItem",
+   "source_tables": [
+    "Warehouse.StockItems",
+    "Warehouse.Colors",
+    "Warehouse.PackageTypes"
+   ],
+   "scd_type": "unknown",
+   "conformed_candidate": true,
+   "confidence": 0.88,
+   "assumptions": [
+    "Verify PackageType(s) naming discrepancy."
+   ]
+  },
+  {
+   "name": "DimSupplier",
+   "source_tables": [
+    "Purchasing.Suppliers",
+    "Purchasing.SupplierCategories"
+   ],
+   "scd_type": "unknown",
+   "conformed_candidate": true,
+   "confidence": 0.88,
+   "assumptions": [
+    "SCD policy not established by catalog."
+   ]
+  },
+  {
+   "name": "DimPaymentMethod",
+   "source_tables": [
+    "Application.PaymentMethods"
+   ],
+   "scd_type": "unknown",
+   "conformed_candidate": true,
+   "confidence": 0.9,
+   "assumptions": [
+    "Type 0 is plausible but not documented; keep unknown until verified."
+   ]
+  },
+  {
+   "name": "DimTransactionType",
+   "source_tables": [
+    "Application.TransactionTypes"
+   ],
+   "scd_type": "unknown",
+   "conformed_candidate": true,
+   "confidence": 0.9,
+   "assumptions": [
+    "Type 0 is plausible but not documented; keep unknown until verified."
+   ]
+  }
+ ],
+ "bridges": [
+  {
+   "name": "StockItemStockGroupAssignment",
+   "source_tables": [
+    "Warehouse.StockItemStockGroups"
+   ],
+   "relationship": "Stock item to stock group many-to-many",
+   "weighting_rule": null
+  }
+ ],
+ "warnings": [
+  "Provisional seed fixture, not expert-certified gold truth.",
+  "Microsoft catalog gives table-level mappings, not complete column mappings, all grain, measure semantics, or SCD policy."
+ ],
+ "corrections": [
+  {
+   "change": "FactOrder: removed LineProfit (not a column of Sales.Orders or Sales.OrderLines; it is in Sales.InvoiceLines); added PickedQuantity (additive).",
+   "evidence": "Checked against WideWorldImporters OLTP metadata read from SQL Server (tests/fixtures/wwi_schema.json), 2026-12-20"
+  },
+  {
+   "change": "FactSale: date role DeliveryDate -> ConfirmedDeliveryTime (Sales.Invoices has no DeliveryDate); added TaxAmount and LineProfit (additive, in Sales.InvoiceLines).",
+   "evidence": "Checked against WideWorldImporters OLTP metadata read from SQL Server (tests/fixtures/wwi_schema.json), 2026-12-20"
+  },
+  {
+   "change": "FactPurchase: added Purchasing.PurchaseOrders to source_tables: its date roles OrderDate and ExpectedDeliveryDate are header columns, not in PurchaseOrderLines.",
+   "evidence": "Checked against WideWorldImporters OLTP metadata read from SQL Server (tests/fixtures/wwi_schema.json), 2026-12-20"
+  },
+  {
+   "change": "FactTransaction: OutstandingAmount -> OutstandingBalance (actual column name); added AmountExcludingTax and TaxAmount (additive).",
+   "evidence": "Checked against WideWorldImporters OLTP metadata read from SQL Server (tests/fixtures/wwi_schema.json), 2026-12-20"
+  },
+  {
+   "change": "FactMovement: date role TransactionDate -> TransactionOccurredWhen (actual column, datetime2).",
+   "evidence": "Checked against WideWorldImporters OLTP metadata read from SQL Server (tests/fixtures/wwi_schema.json), 2026-12-20"
+  }
+ ],
+ "resolved_discrepancies": [
+  {
+   "topic": "Movement source object",
+   "resolution": "Warehouse.StockItemTransactions exists; Warehouse.StockTransactions does not. The DW catalog text is a typo.",
+   "evidence": "Checked against WideWorldImporters OLTP metadata read from SQL Server (tests/fixtures/wwi_schema.json), 2026-12-20"
+  },
+  {
+   "topic": "StockItem package type object",
+   "resolution": "Warehouse.PackageTypes (plural) exists; Warehouse.PackageType does not.",
+   "evidence": "Checked against WideWorldImporters OLTP metadata read from SQL Server (tests/fixtures/wwi_schema.json), 2026-12-20"
+  }
+ ]
+}
