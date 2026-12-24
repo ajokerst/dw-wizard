@@ -25,13 +25,15 @@ import duckdb
 from pydantic import BaseModel, Field
 from sqlglot import exp
 
-from . import dq
+from . import security
+from . import dq, second_load
 from .config import date_years, sample_rows
 from .design import Design, render_type
 from .ingest.db_metadata import ConnectionRequest, SourceKind, _connect
 from .naming import standardize, standardize_table
 from .project import Project
-from .sqlgen import (create_table, dim_date_load, fact_changed, finalize,
+from .second_load import SecondExample, SecondTable
+from .sqlgen import (create_table, dim_date_load, finalize,
                      gold_ddl, gold_loads, q, qt, schema_ddl, silver_select, silver_views)
 
 
@@ -46,6 +48,8 @@ Samples = dict[str, SampleTable]    # keyed by source.schema.table (lowercase)
 
 # ---------------------------------------------------------------- loading samples
 def _plain(v: Any) -> Any:
+    if hasattr(v, "read"):          # Oracle CLOB / BLOB
+        v = v.read()
     if v is None or isinstance(v, (bool, int, float, str)):
         return v
     if isinstance(v, decimal.Decimal):
@@ -59,7 +63,9 @@ def _plain(v: Any) -> Any:
 
 def _select_top(kind: SourceKind, schema: str, table: str, n: int) -> str:
     dialect = {SourceKind.SQLSERVER: "tsql", SourceKind.FABRIC: "tsql",
-               SourceKind.POSTGRES: "postgres", SourceKind.DUCKDB: "duckdb"}[kind]
+               SourceKind.POSTGRES: "postgres", SourceKind.DUCKDB: "duckdb",
+               SourceKind.ORACLE: "oracle", SourceKind.MYSQL: "mysql",
+               SourceKind.MARIADB: "mysql", SourceKind.SNOWFLAKE: "snowflake"}[kind]
     tbl = exp.table_(table, db=schema, quoted=True)
     return exp.select("*").from_(tbl).limit(n).sql(dialect=dialect)
 
@@ -209,6 +215,8 @@ class TestReport(BaseModel):
     date_min: Optional[str] = None       # earliest date seen in the samples (YYYY-MM-DD)
     date_max: Optional[str] = None
     batch2_changes: dict[str, int] = Field(default_factory=dict)
+    second: list[SecondTable] = Field(default_factory=list)          # per gold table
+    second_examples: list[SecondExample] = Field(default_factory=list)
 
 
 _DATE_HEAD = re.compile(r"^(\d{4})-(\d{2})-(\d{2})")
@@ -405,17 +413,6 @@ def _bridge_check(con, g, full: str, rep, issues: list[str]) -> None:
                              "all weights are 1: check the group column if that is not expected")
 
 
-def _updated_rows(con, g, before: str) -> int:
-    """Loaded fact rows whose values the latest load changed."""
-    on = " AND ".join(f'b.{q(k)} = a.{q(k)}' for k in g.grain)
-    diff = fact_changed(g, "a", "b")
-    if not diff:
-        return 0
-    sql = finalize(f'SELECT COUNT(*) FROM {qt("gold", g.name)} AS a INNER JOIN {q(before)} AS b '
-                   f"ON {on} WHERE {diff}", "duckdb", pretty=False)
-    return con.execute(sql).fetchone()[0]
-
-
 def _allocation_tolerance(cents: float, rows: int) -> float:
     """Shares are kept to 6 decimals, so the drift is at most half a millionth per row."""
     return max(0.005, cents * rows)
@@ -429,20 +426,64 @@ def gold_snapshot(con, d: Design) -> dict[str, int]:
     return out
 
 
+def _load_second(con, s, sample, issues: list[str], steps: list[StepResult]) -> None:
+    """Put one table of the second load in bronze, the way its source loads.
+
+    Full copy: bronze is replaced. Changes only: rows that differ are added to what bronze
+    holds, as an incremental copy does, and silver keeps the newest copy of each key. With no
+    last-changed value to tell copies apart, the row in the second load replaces the old one.
+    """
+    bronze = qt("bronze", s.bronze_name)
+    changes = s.extract == "changes"
+    keys = [c.bronze for c in s.columns if c.name in s.natural_key and c.bronze]
+    latest = next((c.bronze for c in s.columns if c.name == s.order_by and c.bronze), None)
+    if latest and not con.execute(f"SELECT COUNT({q(latest)}) FROM {bronze}").fetchone()[0]:
+        latest = None
+    if changes:
+        con.execute(f"CREATE OR REPLACE TEMP TABLE kept AS SELECT * FROM {bronze}")
+    _run(con, f"second load: clear bronze.{s.bronze_name}", f"DELETE FROM {bronze}", steps)
+    _load_one(con, s, sample, issues, steps, prefix="second load: ")
+    if not changes:
+        return
+    if keys and not latest:
+        on = " AND ".join(f'n.{q(k)} = kept.{q(k)}' for k in keys)
+        _run(con, f"second load: keep unchanged rows of bronze.{s.bronze_name}",
+             f"INSERT INTO {bronze} SELECT * FROM kept WHERE NOT EXISTS "
+             f"(SELECT 1 FROM {bronze} AS n WHERE {on})", steps)
+        return
+    con.execute(f"CREATE OR REPLACE TEMP TABLE batch AS SELECT * FROM {bronze} "
+                "EXCEPT SELECT * FROM kept")
+    con.execute(f"DELETE FROM {bronze}")
+    _run(con, f"second load: add changed rows to bronze.{s.bronze_name}",
+         f"INSERT INTO {bronze} SELECT * FROM kept UNION ALL SELECT * FROM batch", steps)
+    if keys and s.dedupe:
+        on = " AND ".join(f'n.{q(k)} = o.{q(k)}' for k in keys)
+        stale = con.execute(f"SELECT COUNT(*) FROM batch AS n WHERE EXISTS (SELECT 1 FROM kept "
+                            f"AS o WHERE {on} AND (n.{q(latest)} IS NULL OR "
+                            f"o.{q(latest)} >= n.{q(latest)}))").fetchone()[0]
+        if stale:
+            issues.append(f"second load: {stale} changed row(s) of {s.table} have a {latest} no "
+                          "newer than the copy already loaded, so silver may keep the old copy")
+
+
 def run_test(p: Project, d: Design, samples: Samples, checks=None,
              samples2: Optional[Samples] = None) -> TestReport:
     """The design is tested on DuckDB whatever the target: same logic, DuckDB syntax.
 
-    samples2 replaces the bronze rows of the tables it names and loads again, so SCD
-    history and changed rows show up in the report.
+    samples2 is a second load of the tables it names (see _load_second), so SCD history and
+    changed rows show up in the report.
     """
     d = dataclasses.replace(d, target="duckdb", warnings=list(d.warnings))
+    samples = security.strip_samples(d.removed, samples)
+    samples2 = security.strip_samples(d.removed, samples2) if samples2 else samples2
     # No file or network access: a project file cannot make the test read this computer.
     con = duckdb.connect(":memory:", config={"enable_external_access": False})
     steps: list[StepResult] = []
     issues: list[str] = list(d.warnings)
     tables: list[TableReport] = []
     date_min, date_max = sample_date_bounds(samples)
+    if samples2:
+        date_min, date_max = sample_date_bounds({**samples, **{f"2 {k}": v for k, v in samples2.items()}})
 
     for stmt in schema_ddl("duckdb"):
         _run(con, "create schema", stmt.rstrip(";"), steps)
@@ -476,37 +517,23 @@ def run_test(p: Project, d: Design, samples: Samples, checks=None,
     # ---- optional second batch of changed rows
     batch2: dict[str, int] = {}
     updated2: dict[str, int] = {}
+    changed2: list[SecondTable] = []
+    examples: list[SecondExample] = []
     if samples2:
         for key, sample in samples2.items():
             s = next((x for x in d.silver if x.key == key), None)
             if s is None:
-                issues.append(f"second batch: {key} is not in the schema; ignored")
+                issues.append(f"second load: {key} is not in the schema; ignored")
                 continue
-            bronze = qt("bronze", s.bronze_name)
-            keys = [c.bronze for c in s.columns if c.name in s.natural_key and c.bronze]
-            merge = s.extract == "changes" and bool(keys)
-            if merge:       # a changes-only source: rows not in the batch are still there
-                con.execute(f"CREATE OR REPLACE TEMP TABLE kept AS SELECT * FROM {bronze}")
-            _run(con, f"second batch: clear bronze.{s.bronze_name}", f"DELETE FROM {bronze}",
-                 steps)
-            _load_one(con, s, sample, issues, steps, prefix="second batch: ")
-            if merge:
-                on = " AND ".join(f'n.{q(k)} = kept.{q(k)}' for k in keys)
-                _run(con, f"second batch: keep unchanged rows of bronze.{s.bronze_name}",
-                     f"INSERT INTO {bronze} SELECT * FROM kept WHERE NOT EXISTS "
-                     f"(SELECT 1 FROM {bronze} AS n WHERE {on})", steps)
-        facts = [g for g in d.gold if not g.is_dim and g.grain]
-        for i, g in enumerate(facts):
-            con.execute(f"CREATE OR REPLACE TEMP TABLE before_{i} AS "
-                        f"SELECT * FROM {qt('gold', g.name)}")
+            _load_second(con, s, sample, issues, steps)
+        second_load.keep(con, d)
         before2 = gold_snapshot(con, d)
-        load_all("second batch: ")
+        load_all("second load: ")
         after2 = gold_snapshot(con, d)
         batch2 = {k: after2[k] - before2[k] for k in after2 if after2[k] != before2[k]}
-        for i, g in enumerate(facts):
-            n = _updated_rows(con, g, f"before_{i}")
-            if n:
-                updated2[g.name] = n
+        changed2, examples = second_load.compare(con, d)
+        facts = {g.name for g in d.gold if not g.is_dim and g.grain}
+        updated2 = {t.table: t.updated for t in changed2 if t.table in facts and t.updated}
 
     # ---- per-table numbers
     for s in d.silver:
@@ -581,7 +608,7 @@ def run_test(p: Project, d: Design, samples: Samples, checks=None,
                 if n:
                     rep.notes.append(f"{n} row(s) have no match in {lk.dim} "
                                      f"({lk.key_col} -> unknown member)")
-                    issues.append(f"gold.{g.name}: {n} orphan {lk.silver_col} value(s) "
+                    issues.append(f"gold.{g.name}: {n} orphan {lk.own_col or lk.silver_col} value(s) "
                                   f"mapped to the unknown {lk.dim}")
             for col, key in g.date_keys if rep.rows else []:
                 n = con.execute(f"SELECT COUNT(*) FROM {full} WHERE {q(key)} = -1").fetchone()[0]
@@ -617,7 +644,8 @@ def run_test(p: Project, d: Design, samples: Samples, checks=None,
                                   rows=_count(con, qt("gold", "dim_date"))))
 
     # ---- data quality
-    check_list = checks if checks is not None else (p.checks or dq.suggest_checks(d, sample_values))
+    check_list = checks if checks is not None else (p.checks or dq.suggest_checks(
+        d, sample_values, dq.ages(p)))
     check_list, problems = dq.validate_checks(check_list, d)
     issues += problems
     results: list[CheckResult] = []
@@ -652,14 +680,15 @@ def run_test(p: Project, d: Design, samples: Samples, checks=None,
     ]
     if samples2:
         changed = ", ".join(f"{k} {v:+d}" for k, v in batch2.items())
-        summary.append(f"Second batch: {len(samples2)} table(s) reloaded; " +
+        summary.append(f"Second load: {len(samples2)} table(s) loaded; " +
                        (f"gold rows changed: {changed}" if batch2 else
                         "no gold rows added or removed"))
         if updated2:
-            summary.append("Second batch corrected rows already loaded: " +
+            summary.append("Second load corrected rows already loaded: " +
                            ", ".join(f"{k} {v}" for k, v in updated2.items()))
     con.close()
     return TestReport(ok=not failed_steps and not rerun and not errors, summary=summary,
                       steps=steps, tables=tables, checks=results, issues=issues,
                       rerun_changes=rerun, sample_values=sample_values,
-                      date_min=date_min, date_max=date_max, batch2_changes=batch2)
+                      date_min=date_min, date_max=date_max, batch2_changes=batch2,
+                      second=changed2, second_examples=examples)

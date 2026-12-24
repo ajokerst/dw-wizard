@@ -64,6 +64,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
  THE SOFTWARE.
 ```
 
+## Open Data Contract Standard (Apache License 2.0)
+
+`tests/fixtures/odcs/` holds the unchanged JSON schemas of version 3.1.0 and 3.2.0 from
+https://github.com/bitol-io/open-data-contract-standard, used by the tests only. The license text
+is in `tests/fixtures/odcs/LICENSE`.
+
 ## Trademarks
 
 Product names belong to their owners. This project is not affiliated with or endorsed by them.

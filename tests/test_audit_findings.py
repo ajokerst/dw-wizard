@@ -115,7 +115,7 @@ def test_snapshot_fact_uses_its_own_date():
     p = I.project(t)
     p.scd = {"s.dbo.stores": ScdChoice(type=2, tracked=["city"])}
     d, con = warehouse(p, b("Akron", [[1, "2020-01-01", 5]]),
-                       b("Hilliard", [[1, "2020-01-01", 5], [1, "2020-01-02", 6]]))
+                       b("Canton", [[1, "2020-01-01", 5], [1, "2020-01-02", 6]]))
     g = d.gold_by_name("fact_inventory_daily")
     assert g.asof == "snapshot_date" and not d.warnings
     # both days are before the move, so both find the Akron version

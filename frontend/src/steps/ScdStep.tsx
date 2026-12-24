@@ -1,14 +1,16 @@
 import { useEffect } from "react";
 import type { Options, ScdChoice, WizardState } from "../types";
-import { effectiveKind, goldName } from "./ModelStep";
+import { effectiveKind, goldName, sharedWith } from "./ModelStep";
 
 const NEEDS_COLUMNS = new Set([2, 3, 4, 6, 7]);
 
 export default function ScdStep({ state, update, options }: {
   state: WizardState; update: (p: Partial<WizardState>) => void; options: Options | null;
 }) {
+  // One dimension from several sources is set up once, on the source that wins.
   const dims = (state.suggestions?.tables ?? []).filter((t) =>
-    ["dimension", "lookup"].includes(effectiveKind(t, state.kindOverrides)));
+    ["dimension", "lookup"].includes(effectiveKind(t, state.kindOverrides)) &&
+    (sharedWith(t.key, state)?.members[0].table ?? t.key) === t.key);
 
   // Seed defaults from the rules engine once
   useEffect(() => {

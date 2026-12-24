@@ -1,5 +1,6 @@
 import type {
-  AppConfig, Check, Comparison, Design, LlmDetection, LlmReview, LlmTarget, NamingResult, NamingStandard, Options, SampleTable, Schema, Suggestions,
+  AppConfig, Check, Comparison, ContractsInfo, Design, DqOverview, LlmDetection, LlmReview, LlmTarget, Metric, MetricsInfo, MetricsPreview, NamingResult, NamingStandard, Options,
+  PrivacyReview, RestConfig, RestProbe, SampleTable, Schema, SharedLook, Suggestions,
   TestReport, TypeReport, WizardState,
 } from "./types";
 
@@ -25,7 +26,8 @@ export function toProject(s: WizardState) {
     format: "dw-wizard-project", version: 1, name: s.name,
     schema: s.schema, sources, suggestions: s.suggestions,
     kind_overrides: s.kindOverrides, grain_choices: s.grainChoices ?? {}, naming: s.naming, scd: s.scd, target: s.target,
-    keys: s.keys, facts: s.facts, extracts: s.extracts ?? {}, latest_columns: s.latestColumns ?? {}, rules: s.rules, checks: s.checks, output: s.output,
+    keys: s.keys, facts: s.facts, shared: s.shared ?? [], extracts: s.extracts ?? {}, latest_columns: s.latestColumns ?? {}, rules: s.rules, checks: s.checks,
+    security: s.security, metrics: s.metrics, questions: s.questions, contracts: s.contracts, output: s.output,
   };
 }
 
@@ -51,6 +53,9 @@ export const api = {
   connect: (req: Record<string, unknown>) => call<Schema>("/api/bronze/connect", json(req)),
   jsonSource: (name: string, payload: unknown, source: string) =>
     call<Schema>("/api/bronze/json", json({ name, payload, source })),
+  restTest: (req: Record<string, unknown>) => call<RestProbe>("/api/rest/test", json(req)),
+  sampleRest: (source: string, config: RestConfig, secret: string, rows: number) =>
+    call<Record<string, SampleTable>>("/api/sample/rest", json({ source, config, secret: secret || null, rows })),
   suggest: (schema: Schema, useLlm: boolean) =>
     call<{ suggestions: Suggestions; llm: LlmReview }>(`/api/suggest?use_llm=${useLlm}`, json(schema)),
   llmDetect: (schema: Schema, suggestions: Suggestions | null, customUrl?: string, customKey?: string) =>
@@ -76,7 +81,18 @@ export const api = {
   },
   compare: (s: WizardState, connection: Record<string, unknown>) =>
     call<Comparison>("/api/compare", json({ project: toProject(s), connection })),
+  privacy: (s: WizardState) =>
+    call<PrivacyReview>("/api/privacy", json({ project: toProject(s), samples: s.samples })),
   design: (s: WizardState) => call<Design>("/api/design", json(toProject(s))),
+  metrics: (s: WizardState) => call<MetricsInfo>("/api/metrics", json(toProject(s))),
+  previewMetrics: (s: WizardState, metrics: string[], question?: string) =>
+    call<MetricsPreview>("/api/metrics/preview",
+      json({ project: toProject(s), samples: s.samples, metrics, question: question ?? null })),
+  contracts: (s: WizardState) =>
+    call<ContractsInfo>("/api/contracts", json({ project: toProject(s), samples: s.samples })),
+  matchQuestion: (s: WizardState, text: string) =>
+    call<{ metrics: string[]; by: string[]; add: Metric[]; missing: string[] }>("/api/metrics/match",
+      json({ project: toProject(s), text })),
   sampleLive: (connection: Record<string, unknown>, tables: [string, string][], rows: number) =>
     call<Record<string, SampleTable>>("/api/sample/live", json({ connection, tables, rows })),
   sampleCsv: (file: File) => {
@@ -89,8 +105,13 @@ export const api = {
   test: (s: WizardState, useProjectChecks: boolean) =>
     call<TestReport>("/api/test", json({ project: toProject(s), samples: s.samples,
       samples2: s.samples2 ?? {}, use_project_checks: useProjectChecks })),
+  secondLoad: (s: WizardState) =>
+    call<{ samples2: Record<string, SampleTable>; changes: string[] }>("/api/sample/second",
+      json({ project: toProject(s), samples: s.samples })),
   suggestChecks: (s: WizardState) =>
     call<Check[]>("/api/dq/suggest", json({ project: toProject(s), sample_values: s.report?.sample_values ?? {} })),
+  dqOverview: (s: WizardState) => call<DqOverview>("/api/dq/overview", json(toProject(s))),
+  shared: (s: WizardState) => call<SharedLook>("/api/shared", json({ project: toProject(s), samples: s.samples })),
   outputFiles: (s: WizardState) =>
     call<{ files: Record<string, string> }>("/api/output/files", json({ project: toProject(s), report: s.report })),
   outputZip: async (s: WizardState): Promise<Blob> => {
@@ -108,7 +129,9 @@ export function mergeChecks(fresh: Check[], mine: Check[]): Check[] {
   const old = new Map(mine.map((c) => [c.id, c]));
   return [...fresh.map((c) => {
     const prev = old.get(c.id);
-    return prev ? { ...c, enabled: prev.enabled, severity: prev.severity } : c;
+    // How old data may be was asked again: the new answer counts, not the old switch.
+    const asked = c.kind === "freshness" && prev?.max_age_days !== c.max_age_days;
+    return prev && !asked ? { ...c, enabled: prev.enabled, severity: prev.severity } : c;
   }), ...mine.filter((c) => c.origin === "user")];
 }
 

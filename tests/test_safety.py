@@ -15,7 +15,7 @@ from dwwizard.llm_detect import chat
 from dwwizard.models import Column
 from dwwizard.output import _dbt_sql, _notebook, build_bundle
 from dwwizard.project import Check, Project, SourceInfo
-from dwwizard.security import refusal
+from dwwizard.local_only import refusal
 from dwwizard.sqlgen import finalize, gold_loads
 from dwwizard.suggest import suggest
 
@@ -74,6 +74,10 @@ def test_text_that_would_become_code_is_refused_or_flattened():
     assert c.description == "one import os"
     info = SourceInfo(kind="db", connection={"server": "s", "password": "hunter2"})
     assert info.connection == {"server": "s"}
+    info = SourceInfo(kind="rest", connection={"server": "s\nDROP TABLE x", "auth": {
+        "kind": "oauth2", "client_secret": "hunter2", "token_url": "https://a.example/t"}})
+    assert info.connection == {"server": "s DROP TABLE x", "auth": {
+        "kind": "oauth2", "token_url": "https://a.example/t"}}
     assert "{{ '{{' }}" in _dbt_sql("SELECT '{{ env_var(1) }}' AS x", "duckdb")
 
 

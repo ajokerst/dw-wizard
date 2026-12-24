@@ -4,13 +4,16 @@
 
 | Path | What it holds |
 |---|---|
-| `dwwizard/api.py`, `security.py`, `cli.py` | HTTP endpoints, local-only guard, the `dw-wizard` command |
+| `dwwizard/api.py`, `local_only.py`, `cli.py` | HTTP endpoints, local-only guard, the `dw-wizard` command |
 | `dwwizard/models.py`, `project.py` | Schema and suggestion models; the saved project |
 | `dwwizard/ingest/`, `coltypes.py` | CSV, data file, database and JSON input; column types |
 | `dwwizard/suggest.py`, `naming.py` | Fact and dimension rules; naming standards |
 | `dwwizard/design.py`, `sqlgen.py` | Project to resolved design; DDL, views and loads |
 | `dwwizard/sample.py`, `dq.py` | DuckDB sample test; data quality checks |
 | `dwwizard/output.py`, `pipelines.py`, `extras.py`, `compare.py` | Bundles |
+| `dwwizard/bundle/` | Scripts copied into the zip as they are: `warehouse.py`, `load_tables.py`, `load_rest.py`. They never import `dwwizard` |
+| `dwwizard/ops.py`, `spark_run.py`, `table_loader.py`, `rest_pipeline.py`, `rowcounts.py` | Run log, restart, alerts, copies, row counts |
+| `dwwizard/security.py`, `metrics.py`, `contracts.py`, `conform.py`, `powerbi.py`, `powerbi_dax.py` | Privacy and access, metrics, contracts, shared dimensions, Power BI |
 | `dwwizard/llm_detect.py`, `llm_refine.py` | Optional model review |
 | `frontend/` | React and TypeScript UI, built into `dwwizard/web` |
 

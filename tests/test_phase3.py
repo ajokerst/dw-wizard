@@ -341,7 +341,8 @@ def test_check_sql_runs_on_every_target_parser():
 
 def test_freshness_uses_target_date_math():
     d = build_design(make_project("tsql"))
-    c = next(c for c in dq.suggest_checks(d) if c.kind == "freshness")
+    c = next(c for c in dq.suggest_checks(d, ages={s.source: 2 for s in d.silver})
+             if c.kind == "freshness")
     assert "DATEADD(DAY, -2" in finalize(dq.failing_rows_sql(c, d), "tsql")
 
 
@@ -363,6 +364,8 @@ def test_output_bundles(output, target):
             batches = text.split("\nGO\n") if target in ("tsql", "fabric") else [text]
             for b in batches:
                 body = "\n".join(x for x in b.splitlines() if not x.strip().startswith("--"))
+                # sqlglot does not know THROW with arguments.
+                body = re.sub(r"THROW \d+, @\w+, 1", "PRINT 1", body)
                 if body.strip():
                     sqlglot.parse(body, read=DIALECT[target])
         assert "__SK" not in text and "__LOWDATE" not in text and "__ref__" not in text
@@ -1168,11 +1171,11 @@ def test_second_batch_applies_changed_rows_and_shows_scd_history():
     rep = run_test(p, d, first, samples2=changed)
     assert not [s.error for s in rep.steps if not s.ok], [s.error for s in rep.steps if not s.ok]
     assert rep.batch2_changes.get("dim_customer", 0) >= 1, rep.batch2_changes
-    assert any("Second batch" in s for s in rep.summary), rep.summary
+    assert any("Second load" in s for s in rep.summary), rep.summary
     dim_tbl = next(t for t in rep.tables if t.name == "gold.dim_customer")
     assert any("closed history version" in n for n in dim_tbl.notes), dim_tbl.notes
-    hist = [s.label for s in rep.steps if s.label.startswith("second batch: ")]
-    assert hist, "second batch steps are labelled"
+    hist = [s.label for s in rep.steps if s.label.startswith("second load: ")]
+    assert hist, "second load steps are labelled"
 
 
 def test_second_batch_without_changes_changes_nothing():
@@ -1228,7 +1231,7 @@ def test_adf_placeholders_use_valid_types():
     files = bundle_files(p)
     ls = json.loads(files["pipeline/adf/linkedService/ls_src_tms.json"])
     assert ls["properties"]["type"] == "AzureBlobFS"       # the dataset under it reads files
-    assert "REPLACE" in json.dumps(ls)
+    assert ls["properties"]["typeProperties"] == {"url": "{{storage_url}}"}     # no value yet
     ds = json.loads(files["pipeline/adf/dataset/ds_src_tms__dbo__orders.json"])
     assert ds["properties"]["type"] == "DelimitedText"
     assert "location" in ds["properties"]["typeProperties"]

@@ -38,7 +38,7 @@ def lineage(d: Design, p: Project) -> dict:
     for r in p.rules:
         if r.enabled:
             rules.setdefault(r.table, []).append(r)
-    silver = {s.name: s for s in d.silver}
+    silver = {s.name: s for s in d.views}
     for s in d.silver:
         src, brz, sil = f"source:{s.key}", f"bronze:{s.bronze_name}", f"silver:{s.name}"
         table(src, "source", f"{s.schema_name}.{s.table}", s.source,
@@ -66,6 +66,9 @@ def lineage(d: Design, p: Project) -> dict:
                 if own and own.bronze:
                     link(brz, own.bronze, sil, c.name, f"finds the {view} row")
                 how.append(f"copied from {view}")
+            elif c.match:
+                inputs += [*c.match.parts, c.match.key]
+                how.append("ID shared between sources")
             elif c.bronze or c.expr_of:
                 inputs.append(c.bronze or c.expr_of)
                 if c.bronze in s.casts:
@@ -94,6 +97,16 @@ def lineage(d: Design, p: Project) -> dict:
         table(sil, "silver", s.name, "view", cols, ". ".join(
             (["One row per " + ", ".join(s.natural_key) + (f", newest by {s.order_by}"
              if s.order_by else "")] if s.dedupe else []) + filters))
+
+    for s in d.shared:
+        sil, mid = f"silver:{s.name}", s.natural_key[0]
+        for m in s.members:
+            for n, col in m.picks.items():
+                link(f"silver:{m.view}", col, sil, n, "recognizes the record" if n == mid else
+                     f"first source with a value: {s.members[0].view}")
+        table(sil, "silver", s.name, "view", [
+            (c.name, str(c.ctype), "the same in every source" if c.name == mid else "")
+            for c in s.columns], f"One row per {s.name} across {s.source}")
 
     if d.date_dim:
         table("gold:dim_date", "dimension", "dim_date", "calendar",
@@ -127,6 +140,10 @@ def lineage(d: Design, p: Project) -> dict:
                 lk = by_key[c.silver]
                 link(f"gold:{lk.dim}", (d.gold_by_name(lk.dim).durable_key or lk.dim_sk), gid,
                      c.name, "durable key")
+            elif c.role == "deleted":
+                for n in g.natural_key:
+                    link(f"silver:{g.silver}", n, gid, c.name, "still in the source?")
+                how = "true once the member has left the source"
             elif c.role == "durable" and g.is_dim:
                 for n in g.natural_key:
                     link(gid, n, gid, c.name, "one number per member")

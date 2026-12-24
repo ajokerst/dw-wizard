@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 
-from .design import CType, Design, unknown_literal
+from .design import PLANNED, CType, Design, unknown_literal
 from .naming import standardize
 from .options import DQ_FRAMEWORKS
 from .project import Check, Project, Rule
@@ -26,6 +26,24 @@ CHECK_KINDS = {
     "row_count": "Table has a minimum (or maximum) number of rows",
     "condition": "Every row meets a condition",
 }
+
+# The five C's: what each asks, in the order people learn them.
+AREAS = {
+    "clean": ("Clean", "No empty, double, impossible or badly typed values"),
+    "consistent": ("Consistent", "Tables agree with each other: every fact points at a real row"),
+    "conformed": ("Conformed", "The same customer or product is one record in every source"),
+    "current": ("Current", "The data is as recent as you need"),
+    "comprehensive": ("Comprehensive", "Everything arrived: no missing rows or tables"),
+}
+AREA_OF = {"not_null": "clean", "unique": "clean", "accepted_values": "clean", "range": "clean",
+           "condition": "clean", "converts": "clean", "relationship": "consistent",
+           "sums_to_one": "consistent", "freshness": "current", "row_count": "comprehensive",
+           "complete": "comprehensive"}
+
+
+def area(c: Check) -> str:
+    """Which of the five C's a check is about."""
+    return c.area or AREA_OF[c.kind]
 
 
 def _split(table: str) -> tuple[str, str]:
@@ -44,7 +62,7 @@ def _slug(text: str) -> str:
 
 def column_types(d: Design) -> dict[str, dict[str, CType]]:
     out: dict[str, dict[str, CType]] = {}
-    for s in d.silver:
+    for s in d.views:
         out[f"silver.{s.name}"] = {c.name: c.ctype for c in s.columns}
     for g in d.gold:
         out[f"gold.{g.name}"] = {c.name: c.ctype for c in g.columns}
@@ -52,8 +70,49 @@ def column_types(d: Design) -> dict[str, dict[str, CType]]:
 
 
 # ---------------------------------------------------------------- generation
-def suggest_checks(d: Design, sample_values: dict[str, list[str]] | None = None) -> list[Check]:
+def complete_keys(g) -> list[str]:
+    """Columns that find a silver row back in gold. Empty: the table cannot be compared (its
+    rows are combinations of labels, or it has no grain)."""
+    if g.is_dim:
+        return [] if g.junk_cols else list(g.natural_key)
+    return [k for k in g.grain if k not in g.grain_expr]
+
+
+def ages(p: Project) -> dict[str, int]:
+    """How old each source's data may be, in days, where that was answered."""
+    return {name: s.max_age_days for name, s in p.contracts.sources.items()
+            if s.max_age_days and not s.any_age}
+
+
+def overview(d: Design, p: Project) -> dict:
+    """What step 6 shows around the checks: the five C's, the question per source, and what
+    the wizard cannot know by itself."""
+    from . import conform
+    got = suggest_checks(d, ages={s.source: 1 for s in d.silver})
+    by_source: dict[str, list[str]] = {}
+    where = {f"gold.{g.name}": d.view(g.silver).source for g in d.gold} | \
+        {f"silver.{s.name}": s.source for s in d.silver}
+    for c in got:
+        if c.kind == "freshness":
+            by_source.setdefault(where[c.table], []).append(f"{c.table}.{c.columns[0]}")
+    names = sorted({s.source for s in d.silver})
+    return {"areas": [{"id": k, "name": n, "what": w} for k, (n, w) in AREAS.items()],
+            "area_of": AREA_OF,
+            "sources": [{"name": n, "dates": by_source.get(n, [])} for n in names],
+            "shared": [s.name for s in d.shared], "apart": conform.unmatched_things(p)}
+
+
+def fresh_column(d: Design, g) -> str | None:
+    """The date that says how recent a fact is: its own first date, planned dates aside."""
+    dates = [n for n, key in g.date_keys if g.date_src.get(key, ("", ""))[0] in ("s", "h")]
+    return next((n for n in dates if not PLANNED.search(n.lower())), None)
+
+
+def suggest_checks(d: Design, sample_values: dict[str, list[str]] | None = None,
+                   ages: dict[str, int] | None = None) -> list[Check]:
     """Default checks from the model.
+
+    ages: how old each source's data may be, in days (asked in step 6).
 
     sample_values: optional {"gold.dim_x.col": [distinct values]} from the
     sample test, used for accepted-values checks on lookups.
@@ -67,10 +126,16 @@ def suggest_checks(d: Design, sample_values: dict[str, list[str]] | None = None)
             return
         checks.append(Check(id=cid, table=table, kind=kind, columns=cols, **kw))
 
-    silver = {s.name: s for s in d.silver}
+    silver = {s.name: s for s in d.views}
     for g in d.gold:
         t = f"gold.{g.name}"
         add(t, "row_count", min="1", severity="warn", description="Table is not empty")
+        if complete_keys(g):
+            add(t, "complete", complete_keys(g),
+                severity="error" if d.unknown_member or g.is_dim else "warn",
+                description=f"Every row of silver.{g.silver} arrived"
+                + ("" if d.unknown_member or g.is_dim else
+                   " (a row with no match in a dimension is left out)"))
         if g.is_dim:
             add(t, "not_null", [g.sk], description="Surrogate key is filled")
             add(t, "unique", [g.sk], description="Surrogate key is unique")
@@ -95,7 +160,12 @@ def suggest_checks(d: Design, sample_values: dict[str, list[str]] | None = None)
                 src_view = lk.src_silver or g.silver      # a folded header's own view
                 s = silver.get(src_view)
                 dim = d.gold_by_name(lk.dim)
-                if s and dim and not dim.junk_cols:     # junk / mini dims link on labels
+                if lk.own_col:      # one thing from several sources: look in its own source
+                    add(f"silver.{src_view}", "relationship", [lk.own_col],
+                        ref_table=f"silver.{lk.own_view}", ref_column=lk.own_key, severity="warn",
+                        description=f"Source value {lk.own_col} has a match in "
+                        f"{lk.own_view}.{lk.own_key}")
+                elif s and dim and not dim.junk_cols:     # junk / mini dims link on labels
                     for col, nk in (lk.pairs or [(lk.silver_col, lk.dim_nk)]):
                         tail = (" (else it maps to the unknown member)" if d.unknown_member
                                 else " (else the row is dropped)")
@@ -104,7 +174,7 @@ def suggest_checks(d: Design, sample_values: dict[str, list[str]] | None = None)
                             severity="warn",
                             description=f"Source value {col} has a match in {dim.silver}.{nk}{tail}")
             if g.grain:
-                add(t, "unique", g.grain, description="One row per grain")
+                add(t, "unique", g.grain, area="consistent", description="One row per grain")
             w = next((c.name for c in g.columns if c.name.lower().startswith("weighting_factor")), None)
             if g.kind == "bridge" and w and g.bridge_group:
                 add(t, "sums_to_one", [w] + g.bridge_group,
@@ -112,14 +182,41 @@ def suggest_checks(d: Design, sample_values: dict[str, list[str]] | None = None)
             for col, key in g.date_keys:
                 add(t, "relationship", [key], ref_table="gold.dim_date", ref_column="date_key",
                     description=f"{key} exists in dim_date")
-                add(t, "freshness", [col], max_age_days=2, severity="warn", enabled=False,
-                    description="Newest row is less than 2 days old (turn on for production)")
             for c in g.columns:
                 if c.role == "measure" and c.ctype.is_numeric and \
                         re.search(r"amount|cost|price|miles|weight|quantity|fee",
                                   standardize(c.name)):
                     add(t, "range", [c.name], min="0", severity="warn",
                         description="Not negative")
+            age = (ages or {}).get(s.source) if (s := silver.get(g.silver)) else None
+            when = fresh_column(d, g)
+            if age and when and g.kind == "fact":
+                add(t, "freshness", [when], max_age_days=age, severity="warn",
+                    description=f"{s.source}: the newest {when} is less than "
+                    f"{age} day{'' if age == 1 else 's'} old")
+    dated = {c.table for c in checks if c.kind == "freshness"}
+    fed = {silver[g.silver].source for g in d.gold if f"gold.{g.name}" in dated}
+    for s in d.silver:              # a source with no facts: its last-changed columns
+        age = (ages or {}).get(s.source)
+        if age and s.source not in fed and s.order_by and s.col(s.order_by).ctype.is_temporal:
+            add(f"silver.{s.name}", "freshness", [s.order_by], max_age_days=age, severity="warn",
+                description=f"{s.source}: the newest {s.order_by} of {s.name} is less than "
+                f"{age} day{'' if age == 1 else 's'} old")
+    for s in d.shared:
+        first = s.members[0]
+        mid = s.natural_key[0]
+        for m in s.members:
+            v = f"silver.{m.view}"
+            add(v, "unique", [mid], severity="warn", area="conformed",
+                description=f"No two rows of {m.view} are the same {s.name}")
+            parts = next(c.match.parts for c in d.view(m.view).columns if c.match)
+            add(v, "not_null", [c.name for c in d.view(m.view).columns if c.bronze in parts],
+                severity="warn", area="conformed",
+                description=f"Every {s.name} of {m.view} has a value to match on")
+            if m is not first:
+                add(v, "relationship", [mid], ref_table=f"silver.{first.view}", ref_column=mid,
+                    severity="warn", area="conformed",
+                    description=f"Every {s.name} of {m.view} is also in {first.view}")
     for s in d.silver:
         for c in s.columns:
             if c.bronze in s.casts:
@@ -160,13 +257,19 @@ def validate_checks(checks: list[Check], d: Design) -> tuple[list[Check], list[s
 
 
 # ---------------------------------------------------------------- SQL
+def _blank_counts(c: Check, ct: CType | None) -> bool:
+    """Blank text recognizes nobody, so it counts as empty there."""
+    return c.area == "conformed" and ct is not None and ct.base == "varchar"
+
+
 def failing_rows_sql(c: Check, d: Design) -> str:
     """SELECT returning rows that break the check (DuckDB syntax, placeholders)."""
     t = _qtable(c.table)
     cols = c.columns
     types = column_types(d).get(c.table, {})
     if c.kind == "not_null":
-        cond = " OR ".join(f"{q(x)} IS NULL" for x in cols)
+        cond = " OR ".join(f"{q(x)} IS NULL" + (
+            f" OR TRIM({q(x)}) = ''" if _blank_counts(c, types.get(x)) else "") for x in cols)
         return f"SELECT * FROM {t} WHERE {cond}"
     if c.kind == "unique":
         keys = ", ".join(q(x) for x in cols)
@@ -205,6 +308,16 @@ def failing_rows_sql(c: Check, d: Design) -> str:
         r = Rule(id=c.id, table="", kind="filter", column=cols[0], op=c.op, value=c.value,
                  values=c.values)
         return f"SELECT * FROM {t} WHERE NOT ({rule_condition(r, q(cols[0]), ct)})"
+    if c.kind == "complete":
+        g = d.gold_by_name(_split(c.table)[1])
+        if g is None or not cols:
+            return f"SELECT * FROM {t} WHERE FALSE"
+        # An empty key cannot be stored in gold. The check on that key reports it.
+        filled = " AND ".join(f'"s".{q(k)} IS NOT NULL' for k in cols)
+        on = " AND ".join(f'"g".{q(k)} = "s".{q(k)}' for k in cols)
+        keys = ", ".join(f'"s".{q(k)}' for k in cols)
+        return (f'SELECT {keys} FROM {_qtable("silver." + g.silver)} AS "s" WHERE {filled} AND '
+                f'NOT EXISTS (SELECT 1 FROM {t} AS "g" WHERE {on})')
     if c.kind == "sums_to_one":
         grp = ", ".join(q(x) for x in cols[1:])
         total = f"SUM(CAST({q(cols[0])} AS DOUBLE))"
@@ -237,6 +350,7 @@ def describe(c: Check) -> str:
         "row_count": f"row count between {c.min or 0} and {c.max or 'any'}",
         "condition": f"{cols} {c.op} {c.value or ', '.join(c.values)}",
         "converts": f"every {cols} value converts to its type",
+        "complete": "every row of the source arrived",
         "sums_to_one": f"{c.columns[0] if c.columns else ''} adds up to 1 per "
                        f"{', '.join(c.columns[1:])}",
     }[c.kind]
@@ -256,10 +370,42 @@ def render_sql_checks(checks: list[Check], d: Design, target: str) -> str:
             continue
         inner = finalize(f"SELECT COUNT(*) AS \"failures\" FROM ({failing_rows_sql(c, d)}) "
                          "AS \"f\"", target)
-        parts.append(f"-- {c.id}: {describe(c)} [{c.severity}]\n"
+        # warehouse.py reads the five C's score from the last word of this line
+        parts.append(f"-- {c.id}: {' '.join(describe(c).split())} [{c.severity}, {area(c)}]\n"
                      f"SELECT '{c.id}' AS check_id, '{c.severity}' AS severity, failures\n"
                      f"FROM (\n{inner}\n) AS chk;")
     return "\n\n".join(parts) + "\n"
+
+
+def render_sql_gate(checks: list[Check], d: Design, target: str) -> str:
+    """The SQL checks as one batch for SQL Server and Fabric Warehouse: each check runs once,
+    the results come back, then the batch fails if an error check found failing rows.
+
+    Only variables and VARCHAR: Fabric Warehouse has no NVARCHAR or table variables.
+    """
+    on = [c for c in checks if c.enabled]
+    if target not in ("tsql", "fabric") or not on:
+        return render_sql_checks(checks, d, target)
+    out = ["SET NOCOUNT ON;"]
+    for i, c in enumerate(on):
+        inner = finalize(f"SELECT COUNT(*) AS \"failures\" FROM ({failing_rows_sql(c, d)}) "
+                         "AS \"f\"", target)
+        note = " ".join(describe(c).split())
+        out.append(f"-- {c.id}: {note} [{c.severity}, {area(c)}]\nDECLARE @c{i} BIGINT;\n"
+                   f"SET @c{i} = (\n{inner}\n);")
+    out.append("\nUNION ALL\n".join(
+        f"SELECT {lit(c.id)} AS check_id, {lit(c.severity)} AS severity, @c{i} AS failures"
+        for i, c in enumerate(on)) + ";")
+    errors = [(i, c) for i, c in enumerate(on) if c.severity == "error"]
+    if errors:
+        out.append("DECLARE @failed VARCHAR(8000);\nSET @failed = '';")
+        out.append("\n".join(
+            f"SET @failed = CONCAT(@failed, CASE WHEN @c{i} > 0 THEN CONCAT(' ', {lit(c.id)}, "
+            f"' (', @c{i}, ')') ELSE '' END);" for i, c in errors))
+        out.append("IF @failed <> '' SET @failed = LEFT(CONCAT('Data quality failed. Error "
+                   "checks with failing rows:', @failed), 2000);")
+        out.append("IF @failed <> '' BEGIN THROW 50001, @failed, 1; END;")
+    return "\n\n".join(out) + "\n"
 
 
 def render_dbt_tests(checks: list[Check], d: Design, ref) -> tuple[dict, dict[str, str]]:
@@ -277,7 +423,7 @@ def render_dbt_tests(checks: list[Check], d: Design, ref) -> tuple[dict, dict[st
         cfg = {"config": {"severity": c.severity}} if c.severity == "warn" else {}
         col = c.columns[0] if c.columns else None
         test = None
-        if c.kind == "not_null" and len(c.columns) == 1:
+        if c.kind == "not_null" and len(c.columns) == 1 and c.area != "conformed":
             test = "not_null" if not cfg else {"not_null": cfg}
         elif c.kind == "unique" and len(c.columns) == 1:
             test = "unique" if not cfg else {"unique": cfg}
@@ -336,7 +482,7 @@ def render_gx(checks: list[Check], d: Design, target: str) -> str:
         for c in items:
             meta = json.dumps({"check_id": c.id, "severity": c.severity, "note": describe(c)})
             col = c.columns[0] if c.columns else None
-            if c.kind in ("not_null",) and len(c.columns) == 1:
+            if c.kind == "not_null" and len(c.columns) == 1 and c.area != "conformed":
                 lines.append(f"{var}.add_expectation(gxe.ExpectColumnValuesToNotBeNull("
                              f"column={json.dumps(col)}, meta={meta}))")
             elif c.kind == "unique" and len(c.columns) == 1:

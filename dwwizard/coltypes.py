@@ -393,6 +393,10 @@ def scan_sql(kind: SourceKind, schema: str, table: str, cols: list[tuple[str, bo
 def scan(req: ConnectionRequest, schema: Schema, connection: Any = None,
          per_query: int = 12) -> TypeReport:
     """Read every row of this source's tables, SELECT only, and return suggestions."""
+    if req.kind not in (SourceKind.SQLSERVER, SourceKind.FABRIC, SourceKind.POSTGRES,
+                        SourceKind.DUCKDB):
+        raise ValueError(f"A full scan is not offered for {req.kind.value}: "
+                         "check 1,000 rows instead")
     own = connection is None
     if own and req.kind in (SourceKind.SQLSERVER, SourceKind.FABRIC):
         import pyodbc
