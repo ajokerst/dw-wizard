@@ -1,12 +1,35 @@
 import { useRef, useState } from "react";
 import { api } from "../api";
 import DbForm from "../DbForm";
+import RestForm from "../RestForm";
 import type { SampleTable, Schema, SourceInfo, TypeReport, TypeSuggestion } from "../types";
 
-type Tab = "csv" | "file" | "db" | "json";
-const TAB_LABEL: Record<Tab, string> = {
-  csv: "CSV schema file", file: "Data file", db: "Database", json: "API / JSON sample",
+type Card = "sqlserver" | "fabric" | "postgres" | "oracle" | "mysql" | "snowflake" | "rest" | "file" | "csv" | "duckdb";
+const CARDS: [Card, string, string][] = [
+  ["sqlserver", "SQL Server", "and Azure SQL"],
+  ["fabric", "Fabric", "Warehouse or Lakehouse"],
+  ["postgres", "Postgres", "database"],
+  ["oracle", "Oracle", "database"],
+  ["mysql", "MySQL", "and MariaDB"],
+  ["snowflake", "Snowflake", "warehouse"],
+  ["rest", "REST API", "paste an address"],
+  ["file", "CSV or Excel file", "your data"],
+  ["csv", "Table list", "CSV or data contract"],
+  ["duckdb", "DuckDB", "file"],
+];
+const ENGINES: Partial<Record<Card, Record<string, string>>> = {
+  sqlserver: { sqlserver: "SQL Server / Azure SQL" }, fabric: { fabric: "Fabric Warehouse / Lakehouse SQL endpoint" },
+  postgres: { postgres: "Postgres" }, oracle: { oracle: "Oracle" }, mysql: { mysql: "MySQL", mariadb: "MariaDB" },
+  snowflake: { snowflake: "Snowflake" }, duckdb: { duckdb: "DuckDB file" },
 };
+/** The card a loaded source came from. */
+function cardOf(info: SourceInfo): Card {
+  if (info.kind === "db") {
+    const kind = String(info.connection?.kind ?? "sqlserver");
+    return kind === "mariadb" ? "mysql" : kind as Card;
+  }
+  return info.kind === "rest" || info.kind === "json" ? "rest" : info.kind === "file" ? "file" : "csv";
+}
 const tableKey = (t: { source: string; schema_name: string; name: string }) =>
   `${t.source}.${t.schema_name}.${t.name}`.toLowerCase();
 
@@ -28,7 +51,8 @@ export default function SourcesStep({ schema, sources, samples, onSchema, onType
   // Connections read in this visit, password included: memory only, gone when you leave.
   const conns = useRef<Record<string, Record<string, unknown>>>({});
   const [report, setReport] = useState<TypeReport | null>(null);
-  const [tab, setTab] = useState<Tab>("csv");
+  const [tab, setTab] = useState<Card>("csv");
+  const [pasting, setPasting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState("source1");
@@ -59,6 +83,17 @@ export default function SourcesStep({ schema, sources, samples, onSchema, onType
     finally { setBusy(false); }
   };
 
+  // Two kinds of source under one name would get mixed up, so offer a free name.
+  const pick = (card: Card) => {
+    setTab(card); setError(null); setPasting(false);
+    const free = (n: string) => !sources[n] || cardOf(sources[n]) === card;
+    if (!free(source)) {
+      let i = 1;
+      while (!free(`source${i}`)) i += 1;
+      setSource(`source${i}`);
+    }
+  };
+
   const checkTypes = async (name: string | null, full: boolean) => {
     setBusy(true); setError(null);
     try { setReport(await api.columnTypes(schema, name ? conns.current[name] : null, full, samples)); }
@@ -79,13 +114,14 @@ export default function SourcesStep({ schema, sources, samples, onSchema, onType
   return (
     <section>
       <h1>1. Bronze sources</h1>
-      <p className="muted">Bring in table schemas, or start from a data file. Add as many sources as you need. Sources are only read.</p>
+      <p className="muted">Pick where your data is. Add as many sources as you need. Sources are only read.</p>
 
       <div className="card">
-        <div className="tabs" role="tablist">
-          {(["csv", "file", "db", "json"] as Tab[]).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab active" : "tab"} onClick={() => setTab(t)}>
-              {TAB_LABEL[t]}
+        <div className="source-cards" role="tablist" aria-label="Kind of source">
+          {CARDS.map(([id, name, hint]) => (
+            <button key={id} role="tab" aria-selected={tab === id} aria-label={name}
+              className={tab === id ? "source-card active" : "source-card"} onClick={() => pick(id)}>
+              <b>{name}</b><span aria-hidden="true">{hint}</span>
             </button>
           ))}
         </div>
@@ -97,7 +133,7 @@ export default function SourcesStep({ schema, sources, samples, onSchema, onType
 
         {tab === "csv" && (
           <div className="row">
-            <input type="file" accept=".csv" disabled={busy} aria-label="Schema CSV file"
+            <input type="file" accept=".csv,.yaml,.yml,.json" disabled={busy} aria-label="Schema CSV file"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => api.uploadCsv(f, source), { kind: "csv" }); }} />
             <button className="ghost" disabled={busy} onClick={() => run(api.sample, { kind: "demo" })}>Load sample schema</button>
           </div>
@@ -110,14 +146,24 @@ export default function SourcesStep({ schema, sources, samples, onSchema, onType
               column names. Rows land in bronze as text; the types below are worked out from the values.</p>
           </div>
         )}
-        {tab === "db" && <DbForm busy={busy} onConnect={(req) => {
+        {ENGINES[tab] && <DbForm key={tab} engines={ENGINES[tab]} busy={busy} onConnect={(req) => {
           const { password: _pw, ...kept } = req;     // never keep the password
           void _pw;
           conns.current[source] = { ...req, source_name: source };
           run(() => api.connect({ ...req, source_name: source }), { kind: "db", connection: { ...kept, source_name: source } });
         }} />}
-        {tab === "json" && <JsonForm busy={busy} onSubmit={(n, p) =>
+        {tab === "rest" && !pasting && <RestForm source={source} current={sources[source]?.rest ?? null}
+          onAdd={(found, rest, samples, endpoints) => {
+            // Trying a path again replaces its own tables only.
+            const added = new Set(found.tables.map((t) => t.name.toLowerCase()));
+            const old = new Set((sources[source]?.rest?.tables ?? []).filter((t) => endpoints.includes(t.endpoint)).map((t) => t.name.toLowerCase()));
+            const kept = schema.tables.filter((t) => !(t.source === source && old.has(t.name.toLowerCase()) && !added.has(t.name.toLowerCase())));
+            onSchema(merge({ ...schema, tables: kept }, found), { ...sources, [source]: { kind: "rest", rest } }, samples);
+          }} />}
+        {tab === "rest" && !pasting && <p className="small"><button className="link" onClick={() => setPasting(true)}>Paste a JSON sample instead</button></p>}
+        {tab === "rest" && pasting && <JsonForm busy={busy} onSubmit={(n, p) =>
           run(() => api.jsonSource(n, p, source), { kind: "json", entity: n, payload: p })} />}
+        {tab === "rest" && pasting && <p className="small"><button className="link" onClick={() => setPasting(false)}>Use a live API address</button></p>}
 
         {busy && <p className="muted">Loading...</p>}
         {error && <p className="error">{error}</p>}
@@ -147,6 +193,7 @@ export default function SourcesStep({ schema, sources, samples, onSchema, onType
           </div>
           <TypesPanel schema={schema} busy={busy} report={report} onReport={setReport} onTypes={setTypes}
             live={Object.keys(conns.current).filter((n) => schema.tables.some((t) => t.source === n))}
+            scans={(n) => !["oracle", "mysql", "mariadb", "snowflake"].includes(String(conns.current[n]?.kind))}
             hasSamples={schema.tables.some((t) => samples[tableKey(t)])} onCheck={checkTypes} />
           {schema.notes.map((n) => <p key={n} className="note">{n}</p>)}
         </div>
@@ -156,8 +203,9 @@ export default function SourcesStep({ schema, sources, samples, onSchema, onType
 }
 
 /** Better types for text columns: suggestions to tick, and what was changed. */
-function TypesPanel({ schema, busy, report, live, hasSamples, onReport, onTypes, onCheck }: {
+function TypesPanel({ schema, busy, report, live, scans, hasSamples, onReport, onTypes, onCheck }: {
   schema: Schema; busy: boolean; report: TypeReport | null; live: string[]; hasSamples: boolean;
+  scans: (source: string) => boolean;     // can every row be checked?
   onReport: (r: TypeReport | null) => void; onCheck: (source: string | null, full: boolean) => void;
   onTypes: (picks: { table: string; column: string; type: string | null }[]) => void;
 }) {
@@ -179,12 +227,12 @@ function TypesPanel({ schema, busy, report, live, hasSamples, onReport, onTypes,
           {live.map((n) => (
             <span key={n} className="row">
               <button className="ghost" disabled={busy} onClick={() => onCheck(n, false)}>Check {n} on 1,000 rows</button>
-              <button className="ghost" disabled={busy} onClick={() => onCheck(n, true)}>Check {n} on every row</button>
+              {scans(n) && <button className="ghost" disabled={busy} onClick={() => onCheck(n, true)}>Check {n} on every row</button>}
             </span>
           ))}
           {hasSamples && <button className="ghost" disabled={busy} onClick={() => onCheck(null, false)}>Check the loaded rows</button>}
         </div>
-        {live.length > 0 && <p className="muted small">Every row is surer but reads each table in full, so it can be slow on big
+        {live.some(scans) && <p className="muted small">Every row is surer but reads each table in full, so it can be slow on big
           ones. Both only read, and only counts come back.</p>}
       </>)}
       {report && list.length === 0 && <p className="small">No better types found.</p>}

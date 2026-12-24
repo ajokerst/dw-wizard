@@ -2,7 +2,8 @@
 
 A local web app that walks you from source table schemas to a medallion (bronze, silver, gold)
 data warehouse design, tests it on sample rows, and writes SQL scripts, a dbt project or
-pipeline definitions plus a design document. It is for data engineers, analysts and database
+pipeline definitions plus a design document. The zip also carries `warehouse.py`, which copies the
+sources, deploys the warehouse, loads it and checks it. It is for data engineers, analysts and database
 administrators who want a reviewed starting point for a Kimball-style warehouse on SQL Server,
 Azure SQL, Microsoft Fabric, Spark or DuckDB.
 
@@ -56,7 +57,8 @@ The built UI is included in `dwwizard/web`. After changing `frontend/src`, run
 3. Click **Next** for **step 3, Naming**. Pick a **Naming standard**; edit any table or column name.
 4. Click **Next** for **step 4, SCD**. Choose a history type for each dimension.
 5. Click **Next** for **step 4b, Keys & rules**. Pick the **Target platform**, key settings,
-   how each source loads, and add business rules with **Add rule**.
+   how each source loads, and add business rules with **Add rule**. Step 4c (personal data and
+   access) and steps 6b and 6c (metrics, contracts) are optional.
 6. Click **Next** for **step 5, Sample test**. Click **Load demo sample data**, then
    **Run test**. The demo data has planted problems, so **Needs attention** is expected.
 7. Click **Next** for **step 6, Data quality**. Turn checks on or off, add your own with
@@ -128,6 +130,8 @@ keys, fact link keys and fact date keys); every design doc has a Physical design
 | SQL Server / Azure SQL | pyodbc + ODBC Driver 18 | SQL login, Entra interactive / service principal / default |
 | Fabric Warehouse / Lakehouse SQL endpoint | pyodbc + ODBC Driver 18 | Entra only |
 | Postgres | psycopg 3 | user + password |
+| Oracle, MySQL or MariaDB, Snowflake | oracledb, pymysql, snowflake-connector-python | user + password (Snowflake also key pair) |
+| REST API | built in | API key, bearer token, user name and password, OAuth 2 client credentials |
 | DuckDB | duckdb | file path |
 
 ## Optional LLM review (step 2)
@@ -265,6 +269,112 @@ the changes is not supported: lines would lose their headers.
 Keys taken "as of load" (mini-dimension profiles, Type 2 versions on facts with no date)
 hold their value while the row points at the same member.
 
+## Daily loads
+
+| What | How it works | Where |
+|---|---|---|
+| Copy only what changed | For a database source set to "new and changed rows", the ADF or Fabric pipeline reads the newest last-changed value in bronze, then copies rows from 10 minutes before it. A table with no key or no last-changed column is copied in full, and the generated README says which. Lakehouse pipelines always copy in full | Step 4b, per source |
+| Failed checks stop the run | An "error" check that finds bad rows fails the pipeline after gold has loaded, so the alert goes out. Warnings never fail it. `dq/dq_gate.sql` does the same outside a pipeline | Step 7, on |
+| Rows deleted in the source | The dimension row stays and `is_deleted` becomes true, so old facts keep their names. It goes back to false if the row returns. Needs full copies: a changes-only source cannot say what is gone. An empty copy marks nothing | Step 4b, on |
+| Filter rules added later | Facts already loaded that the rule now removes are deleted on the next load. Dimension rows stay and are marked | Automatic |
+| Bronze clean-up | Removes copies of a row that a newer copy replaced more than N days ago. The newest copy of every row always stays | Step 7, off |
+| Big facts | New rows are found before any dimension is joined. "Only compare the last N days" also skips old rows. A fix to an older row is still picked up if one of its dates (such as last changed) is recent; otherwise it waits for a full compare | Step 2, per fact, off |
+| Second load in the sample test | Step 5 makes up a second load from your sample rows and shows what changed in gold. You can still upload your own | Step 5 |
+
+**Upgrading an older warehouse:** `python warehouse.py deploy` adds the new columns (such as
+`is_deleted`) and keeps the rows.
+
+An incremental copy never sees rows deleted in the source, and misses a row saved with a
+last-changed value more than 10 minutes older than the newest one already copied. To reload a
+table, empty its bronze table.
+
+## Deploy and run it
+
+Every zip carries one tool, `warehouse.py`, and one settings file per
+environment. The same command works everywhere:
+
+```
+python warehouse.py setup  --env dev      asks for the server and who gets alerts
+python warehouse.py check  --env dev      shows what would change, changes nothing
+python warehouse.py deploy --env dev      creates or upgrades the warehouse, keeps the data
+python warehouse.py load   --env dev      loads gold, then runs the data checks
+```
+
+| What | How it works |
+|---|---|
+| Environments | `settings/dev.toml`, `settings/prod.toml` and so on hold names only. Passwords come from an environment variable, Key Vault, or are typed when asked. A password written in the file is refused |
+| Upgrades | New tables and columns go in by themselves, and text columns get longer. Anything that could lose data stops the deploy before it starts and is listed for you. Scripts that did not change are skipped |
+| Your own SQL | Files in `custom/` run once per environment, in name order |
+| Run log | `ops.run_log` has every run and step, with row counts and the error. `warehouse.py status` shows it |
+| Restart | `load --restart` carries on at the table that failed, also when the design was deployed again in between. After a failed date reload, run the reload again |
+| Date reload | `reload --from 2026-03-01 --to 2026-03-15` compares loaded fact rows of those days again. It deletes nothing. In a pipeline, fill in `reload_from` for one run: it copies from that day on as well |
+| Failure alerts | On by default for every pipeline and every `warehouse.py` command that changes something. Email directly, or one web address that sends an email, a Teams message or both (`alerts/README.md` in the zip has each click) |
+| Any other script | `warehouse.py run --env dev checks/find_missing_rows.py` adds the alert to it |
+| Schedule | Step 7, "Run every day at". The ADF trigger or Fabric schedule comes switched off. Without a pipeline: `warehouse.py schedule --env dev --at 06:00` |
+| GitHub or Azure DevOps | Optional in step 7, off by default. One small file that runs the same `deploy` |
+
+For a Fabric Lakehouse (Spark) `warehouse.py` has only `setup` and `pipeline`: Fabric runs the load.
+Its pipelines have the alert, the schedule, the run log and the restart.
+
+## More sources, privacy, metrics and Power BI
+
+| Step | What | How it works |
+|---|---|---|
+| 1 | **Pick a source** | One card per source: SQL Server, Fabric, Postgres, Oracle, MySQL or MariaDB, Snowflake, REST API, CSV or Excel, DuckDB, a table list |
+| 1 | **REST API** | Paste an address and press Try it. The wizard finds the records, the paging and the fields; you check them and press Add. Sign-in: API key, bearer token, user name and password, or OAuth 2 client credentials. Only GET is used. The key is never saved, and never sent to another server |
+| 1 | **How API rows reach bronze** | SQL and dbt outputs get `sources/load_<name>.py`, which `warehouse.py load` runs first. Pipelines get REST copies. What a copy cannot do (some child tables) is listed in the zip's README with the loader to run. An empty or failed answer never empties bronze |
+| 4c | **Personal data** | Columns that look personal are listed with the reason. For each: remove it, keep it, or say it is not personal. A removed column never reaches bronze, silver, gold, samples or files |
+| 4c | **Who sees it** | A kept column can be limited to roles (everyone else sees a mask) and, on SQL Server, encrypted. A mask stops accidents, not someone who writes clever queries: the screen and `security/README.md` say so |
+| 4c | **Access** | Two switches, both off: limit tables, limit rows. Rows are limited by a column of a dimension, with fixed values or one row per person in `ops.user_access`. Fact tables follow |
+| 6b | **Metrics** | Sum, average, count, different count, ratio, difference, with filters. Suggestions come from the design. Amounts that cannot be added over time are refused with the reason |
+| 6b | **Business questions** | Type a question, pick metrics and "by" columns. It says Ready, or exactly what is missing. "Try it on sample rows" shows the answer. The queries are in `metrics/questions.sql` |
+| 7 | **Power BI model** | Off by default. A Power BI project with tables, relationships, a date table, measures from step 6b and roles from step 4c. `powerbi/README.md` has every click. Server and database are two parameters, so the same project works in dev, test and prod |
+
+Drivers for the new databases: `pip install oracledb pymysql snowflake-connector-python` (the
+launcher installs them).
+
+Not run on the real thing yet: Oracle, Snowflake, REST copies in ADF and Fabric, opening the
+Power BI project in Power BI Desktop, and the security script on Fabric. The MySQL reader was tested
+on a real MariaDB 10.11 server.
+
+## Data contracts and environments
+
+Only steps 1, 2 and 7 are needed. The others are optional and have working defaults
+("Skip to Output" at the bottom of the screen).
+
+| What | How |
+|---|---|
+| Source contracts (step 6c) | The wizard writes down what each source promises: key and required columns never empty, key appears once, a minimum of rows, types that fit, allowed values, how fresh. Checked on every load, after bronze and before gold. Per source: stop the load, or load anyway and tell the team |
+| Warehouse contract (step 6c) | The gold tables, columns, metrics and refresh time that report builders can count on, with a version. `warehouse.py deploy` compares it with what is in the warehouse and stops before something people use goes away |
+| Copying the sources | `warehouse.py load` first copies database tables and files into bronze (`sources/load_tables.py`): SQL Server, Azure SQL, Fabric, Postgres, Oracle, MySQL, MariaDB, Snowflake, DuckDB, CSV and Excel. `setup` asks where each source is. Changed rows are added, full copies replaced, an empty source never empties bronze. With Pipelines output, ADF or Fabric does this instead |
+| Files | `contracts/` in the Open Data Contract Standard (ODCS 3.1, also valid as 3.2). A contract someone gives you (.yaml) can be loaded in step 1 as a table list |
+| Check without loading | `python warehouse.py contract --env dev` |
+| dbt | Source contracts run as tests on the sources; `dbt build` skips the models behind a broken one |
+| Pipelines per environment | Pipeline files hold no servers or IDs. Fill `[pipeline]` in `settings/<env>.toml`, then `python warehouse.py pipeline --env test`. It lists anything missing and prints the next step. ADF gets an ARM template and parameters, Fabric gets files with that workspace's values (`--library`: a variable library instead). Passwords stay in Key Vault or Fabric connections |
+| Spark (Fabric Lakehouse, Databricks) | With Pipelines output, the load notebook logs every step in `ops.run_log`. After a failure, set `restart = True` in its first code cell and run all. `reload_from` compares old dates again. New columns are added to existing tables; nothing is dropped. SQL output does not have this |
+
+## The five C's of data quality
+
+Step 6 groups every check under one of five C's and scores each. The same score is printed after
+every load.
+
+| C | What is checked |
+|---|---|
+| **Clean** | No empty, double, impossible or badly typed values |
+| **Consistent** | Every fact points at a real dimension row, one row per grain, bridge shares add up to 1 |
+| **Conformed** | Two sources that both keep customers (or products, suppliers) can become one dimension in step 2. You pick the column that recognizes a record, such as an email, a tax number or a code, and see on the sample rows how many match. The first source wins where both have a value and the next one fills the gaps. Facts keep using their own system's number. After each load: who is only in one source, who has nothing to match on, who is double |
+| **Current** | Step 6 asks per source how old the data may be. The answer switches the check on. A data contract uses the same answer, for the tables facts are made from |
+| **Comprehensive** | Rows are counted in the source just before the copy, then in bronze, silver and gold. Every difference gets a reason (older copy, left out by a rule), and rows that did not arrive are a warning that reaches the team. `ops.row_counts` keeps each load; `warehouse.py counts` shows the last one |
+
+- A row saved with an old last-changed date is missed by a copy of changed rows. The count finds it,
+  and `warehouse.py load` then copies that table once more in full. An ADF or Fabric pipeline warns.
+- A record with an empty match column keeps a row of its own: nothing is joined by accident. Plain
+  counters (1, 2, 3) are never suggested as a match. A personal match column is stored as a number.
+- Joining in a warehouse that already runs: `deploy` gives the existing rows the shared ID, so their
+  keys and history stay. With dbt, the history of a joined dimension starts again.
+- Not counted in the source: APIs, files copied by a pipeline, and Spark output (it has the checks,
+  not the counts).
+
 ## Kimball techniques
 
 These follow the technique names used by Ralph Kimball and Margy Ross
@@ -347,7 +457,12 @@ from, then your per-user file. Environment variables beat all files. The start s
 - Spark loads for the newer techniques (fact types, junk and mini-dimensions, SCD 5 and 7) have
   not been run on a real Spark engine. dbt adapters other than DuckDB have not been run.
 - The Windows launcher and Windows-specific behaviour are not covered by the automated tests.
-- Each load compares whole tables per fact; there is no watermark.
+- Each load compares whole tables per fact unless you set "only compare the last N days".
+- Not run on the real service yet: Oracle, Snowflake, REST copies in ADF and Fabric, opening the
+  Power BI project in Power BI Desktop, the security script on Fabric, and the loads and restart
+  added after 0.8 on SQL Server.
+- For tables copied by changes with more than a million keys, late rows are only counted. A row
+  deleted in the source can hide one there. The ADF and Fabric pipelines always count only.
 - Very large data files are read into memory; types are judged from the first 200,000 rows.
 - Pipeline and linked service files contain placeholders you must fill in.
 

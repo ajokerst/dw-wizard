@@ -3,11 +3,11 @@ import { api } from "./api";
 import type { Schema, SourceInfo } from "./types";
 
 const STEPS = [
-  ["Sources", "CSV schema files, SQL Server, Fabric, Postgres, DuckDB or an API sample"],
+  ["Sources", "databases, CSV and Excel files, REST APIs, or a list of tables"],
   ["Model", "facts, dimensions, lookups and bridges, with an optional local LLM review"],
   ["Shape", "standard names, SCD types 0 to 6, keys and point-and-click rules"],
-  ["Test", "build bronze, silver and gold on sample rows and run data quality checks"],
-  ["Generate", "SQL scripts, a dbt project or pipelines, plus a design doc"],
+  ["Test", "build the whole warehouse on sample rows, with data checks, metrics and contracts"],
+  ["Generate", "SQL scripts, a dbt project or pipelines, with one tool that builds and loads it"],
 ];
 
 /** First screen of a new project: start from sources, open a file, or try the demo. */

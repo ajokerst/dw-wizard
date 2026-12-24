@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import LlmPanel, { GRAIN_SHORT } from "./LlmPanel";
+import SharedPanel from "./SharedPanel";
 import type { DimLink, FactSetting, FactType, GrainChoice, HeaderLine, TableKind, TableSuggestion, WizardState } from "../types";
 
 function columnList(t: TableSuggestion, state: WizardState): string[] {
@@ -51,9 +52,18 @@ function FactTypePicker({ t, state, update }: { t: TableSuggestion; state: Wizar
           onChange={(e) => set({ snapshot_each_load: e.target.checked })} />
           Snapshot each load (keep one row per day for history)</label>
       )}
-      <label className="row gap"><input type="checkbox" checked={!!fs?.append_only}
+      <label className="check"><input type="checkbox" checked={!!fs?.append_only}
         onChange={(e) => set({ append_only: e.target.checked })} />
-        Append only (an event log: loaded rows never change)</label>
+        <span>Append only (an event log: loaded rows never change)</span></label>
+      {current !== "accumulating_snapshot" && current !== "current_state" && (
+        <label className="row gap">Only compare the last
+          <input type="number" min={1} step={1} style={{ width: "6em" }} value={fs?.compare_days ?? ""}
+            aria-label={`Compare days of ${t.table}`}
+            onChange={(e) => set({ compare_days: Math.floor(Number(e.target.value)) || null })} />
+          days
+          <span className="muted">Empty: compare all. With a number, a fix to an older row waits for a full compare, unless one of its dates is recent.</span>
+        </label>
+      )}
       {state.extracts?.[t.source] === "full" && !fs?.append_only && !(current === "current_state" && fs?.snapshot_each_load) && (
         <label className="row gap">When a row is gone from the source:
           <select aria-label={`Missing rows of ${t.table}`} value={fs?.on_missing ?? (current === "current_state" ? "zero" : "keep")}
@@ -167,10 +177,18 @@ export function effectiveKind(s: TableSuggestion, overrides: Record<string, Tabl
   return overrides[s.key] ?? s.kind;
 }
 
+/** The shared dimension a table is part of (step 2), once every source has a column to match on. */
+export function sharedWith(key: string, state: WizardState) {
+  return (state.shared ?? []).find((g) => g.on && g.members.length > 1 && g.members.some((m) => m.table === key)
+    && g.members.every((m) => m.match.length > 0 && m.match.every(Boolean)));
+}
+
 /** Gold name using the step 3 naming edits when they exist. */
 export function goldName(s: TableSuggestion, state: WizardState): string {
   const kind = effectiveKind(s, state.kindOverrides);
   if (kind === "exclude") return "excluded";
+  const together = sharedWith(s.key, state);
+  if (together && (kind === "dimension" || kind === "lookup")) return `dim_${together.name}`;
   const entry = Object.entries(state.naming?.tables ?? {}).find(([k]) => k.toLowerCase() === s.key);
   if (!entry) return s.proposed_name;
   const prefix = kind === "fact" ? "fact_" : kind === "bridge" ? "bridge_" : kind === "unknown" ? "stg_" : "dim_";
@@ -225,7 +243,7 @@ export default function ModelStep({ state, update }: {
   const review = reviewItems(state);
   const reviewKeys = new Set(review.map((r) => r.key));
   const bus = useMemo(() => liveBusMatrix(state),
-    [state.suggestions, state.kindOverrides, state.grainChoices, state.naming, state.schema]); // eslint-disable-line
+    [state.suggestions, state.kindOverrides, state.grainChoices, state.naming, state.schema, state.shared]); // eslint-disable-line
   const visible = (s?.tables ?? []).filter((t) => !t.history_of || filter === "all");
   const counts: Record<string, number> = { all: visible.length, review: reviewKeys.size };
   for (const t of visible) {
@@ -254,6 +272,7 @@ export default function ModelStep({ state, update }: {
 
       {s && (
         <>
+          <SharedPanel state={state} update={update} />
           <GrainPanel state={state} update={update} />
           <ReviewList items={review} onJump={jump} />
 

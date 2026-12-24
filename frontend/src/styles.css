@@ -184,6 +184,21 @@ fieldset.radios legend { color: var(--muted); font-size: .9rem; margin-bottom: .
 .grid.tiny td, .grid.tiny th { padding: .25rem .4rem; white-space: nowrap; }
 .dim-row td { color: var(--muted); }
 .uploads { margin-top: .4rem; }
+.changes { margin: .3rem 0 .6rem; padding-left: 1.2rem; overflow-wrap: anywhere; }
+.grid.tiny tbody th { text-align: left; font-weight: 500; }
+.grid.tiny.before-after { width: 100%; }
+.grid.tiny.before-after td, .grid.tiny.before-after th { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+@media (max-width: 640px) {
+  .grid.tiny.second-counts th, .grid.tiny.second-counts td { white-space: normal; padding: .25rem .2rem; vertical-align: bottom; }
+  .grid.tiny.second-counts tbody th { overflow-wrap: anywhere; }
+  /* before and after: one block per value, key and column first, then the two values */
+  .grid.tiny.before-after, .grid.tiny.before-after tbody { display: block; }
+  .grid.tiny.before-after thead { display: none; }
+  .grid.tiny.before-after tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: .3rem 0; }
+  .grid.tiny.before-after td { border: 0; padding: .1rem .2rem; }
+  .grid.tiny.before-after td:nth-child(-n+2) { grid-column: 1 / -1; font-weight: 600; }
+  .grid.tiny.before-after td:nth-child(n+3)::before { content: attr(data-label) ": "; color: var(--muted); }
+}
 
 .checks td { vertical-align: top; }
 .checks .w-check { width: 2rem; }
@@ -313,3 +328,71 @@ dialog.lineage .close { position: absolute; top: .6rem; right: 1rem; z-index: 1;
 .types .grid input[type="checkbox"], .extras input { width: auto; }
 .types .row { margin: .6rem 0; }
 .extras .check { margin: .45rem 0; }
+
+/* ---- step 6b: metrics ---- */
+.ask { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ask input { flex: 1 1 16rem; }
+.answer { margin: .35rem 0; }
+.wrap { overflow-wrap: anywhere; white-space: normal; }
+.pick { gap: .4rem; margin: .35rem 0; }
+.pick select, .sentence select, .sentence input { max-width: 100%; }
+button.chip { font: inherit; font-size: .85rem; cursor: pointer; }
+.sentence { gap: .4rem; margin: .5rem 0; }
+.editor { border-top: 1px solid var(--line); padding-top: .5rem; }
+.grid th.num-col, .grid td.num-col { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .editor .field { grid-template-columns: 1fr; gap: .25rem; }
+  .sentence select, .sentence input, .ask button { flex: 1 1 100%; width: 100%; }
+}
+/* ---- step 4c: privacy and access ---- */
+.privacy-row { border-top: 1px solid var(--line); padding: .7rem 0; }
+.privacy-row fieldset.radios { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin: .35rem 0 0; }
+.privacy-row legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.privacy-keep { margin: .35rem 0 0 .25rem; padding-left: .75rem; border-left: 3px solid var(--accent-soft); }
+button.chip { background: none; color: inherit; font: inherit; font-size: .85rem; }
+button.chip.on { background: var(--accent-soft); color: var(--accent); }
+.privacy-row select, .rule select, .rule input[type="text"] { max-width: 100%; }
+/* ---- step 1: source cards ---- */
+.source-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; margin-bottom: .75rem; }
+.source-card { display: grid; gap: .1rem; align-content: start; text-align: left; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: .55rem .7rem; }
+.source-card span { color: var(--muted); font-size: .8rem; }
+.source-card.active { border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 640px) { .source-cards { grid-template-columns: 1fr 1fr; } }
+.rest-found { border-top: 1px solid var(--line); margin-top: .75rem; padding-top: .5rem; }
+.rest-fields { overflow-wrap: anywhere; }
+
+/* ---- v0.12: step 6c and optional steps ---- */
+.contract-source { border-top: 1px solid var(--line); padding: .5rem 0 .75rem; }
+.contract-source:first-of-type { border-top: 0; }
+.contract-source fieldset.radios { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.contract-source .pick input:not([type="number"]) { flex: 1 1 11rem; max-width: 20rem; }
+.contract-table { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; margin: .4rem 0; }
+.contract-table summary { cursor: pointer; display: list-item; }
+.contract-table .chips { margin: .3rem 0 .5rem; }
+.promises { margin: .35rem 0 .6rem; padding-left: 1.2rem; overflow-wrap: anywhere; }
+.promises li { margin: .15rem 0; }
+.step.optional .num { border-style: dashed; }
+.contract-table summary { list-style: disclosure-closed inside; }
+.contract-table[open] summary { list-style-type: disclosure-open; }
+@media (min-width: 1100px) { .step { padding-inline: .38rem; font-size: .92rem; gap: .3rem; } .stepper { gap: .05rem; } }
+
+/* ---- the five C's (step 6) and shared tables (step 2) ---- */
+.five { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: .75rem; margin: .75rem 0; }
+.five-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .75rem .85rem;
+  display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
+.five-tile.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.five-main { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: .3rem;
+  align-items: flex-start; width: 100%; flex: 1; }
+.five-main:disabled { cursor: default; }
+.five-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.five-main .muted { flex: 1; }
+.five-tile .link { text-align: left; }
+.age { padding: .35rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.age b { min-width: 7rem; }
+.shared-idea, .shared-group { border-top: 1px solid var(--line); padding: .7rem 0; }
+.shared-idea p { margin: 0 0 .5rem; }
+.shared-group .grid select { max-width: 16rem; display: block; margin: .15rem 0; }
+.shared-group .grid td { vertical-align: top; }
+.shared-group details, .shared-panel > details { margin-top: .4rem; }
+.shared-group details .row { padding: .2rem 0; flex-wrap: wrap; }
+.shared-panel .pick { margin-top: .5rem; }

@@ -67,9 +67,17 @@ def canonical(source_type: str) -> CType:
     t = source_type.strip().lower()
     params = [p.strip() for p in (_PARAMS.search(t).group(1).split(",")
                                   if _PARAMS.search(t) else []) if p.strip()]
-    base = _PARAMS.sub("", t).strip()
+    base = " ".join(_PARAMS.sub("", t).split())
     cfg = settings()["types"]
-    if base in ("int", "integer", "int4", "mediumint"):
+    if "unsigned" in base.split():      # MySQL / MariaDB: needs the next size up
+        base = " ".join(w for w in base.split() if w not in ("unsigned", "zerofill"))
+        if base == "bigint":
+            return CType("decimal", precision=20, scale=0)
+        base = {"tinyint": "smallint", "smallint": "int", "mediumint": "int", "int": "bigint",
+                "integer": "bigint"}.get(base, base)
+    if base == "tinyint" and params == ["1"]:       # MySQL's true / false
+        return CType("boolean")
+    if base in ("int", "integer", "int4", "mediumint", "year"):
         return CType("int")
     if base in ("bigint", "int8", "long"):
         return CType("bigint")
@@ -86,7 +94,8 @@ def canonical(source_type: str) -> CType:
         return CType("decimal", precision=19, scale=4)
     if base == "smallmoney":
         return CType("decimal", precision=10, scale=4)
-    if base in ("float", "double", "real", "double precision", "float8", "float4"):
+    if base in ("float", "double", "real", "double precision", "float8", "float4",
+                "binary_float", "binary_double"):
         return CType("float")
     if base == "date":
         return CType("date")
@@ -94,14 +103,17 @@ def canonical(source_type: str) -> CType:
         return CType("datetime")
     if base.startswith("time"):
         return CType("time")
-    if base in ("varbinary", "binary", "image", "blob", "bytea", "rowversion"):
-        size = int(params[0]) if params and params[0].isdigit() else None
+    if base in ("varbinary", "binary", "image", "blob", "bytea", "rowversion", "raw",
+                "tinyblob", "mediumblob", "longblob"):
+        size = int(params[0]) if params and params[0].isdigit() and int(params[0]) <= 8000 \
+            else None
         return CType("binary", length=size if base != "image" else None)
     if base in ("geography", "geometry", "hierarchyid", "sql_variant"):
         return CType("varchar", length=None)        # land as text (WKT for spatial)
     if base in ("uniqueidentifier", "uuid"):
         return CType("varchar", length=36)
-    if base in ("text", "ntext", "string", "json", "jsonb", "xml", "clob"):
+    if base in ("text", "ntext", "string", "json", "jsonb", "xml", "clob", "nclob", "tinytext",
+                "mediumtext", "longtext", "variant", "object", "array", "xmltype"):
         return CType("varchar", length=None, unicode=base == "ntext")
     if base in ("varchar", "nvarchar", "char", "nchar", "character varying", "character",
                 "bpchar", "varchar2", "nvarchar2"):
@@ -156,6 +168,8 @@ class SCol:
     fold: Optional[tuple[str, str]] = None   # copied from a lookup: (join alias, its column)
     expr: Optional[str] = None          # derived from another column: SQL with {b} for it
     expr_of: Optional[str] = None       # the bronze column {b} stands for
+    secret: bool = False                # encrypted: silver and gold hold a code, not the value
+    match: Optional["Match"] = None     # the ID that recognizes a record across sources
 
     @property
     def meanings(self) -> set[str]:
@@ -167,6 +181,25 @@ class SCol:
     @property
     def is_audit(self) -> bool:
         return bool(self.meanings & AUDIT_COLUMNS)
+
+
+@dataclass
+class Match:
+    """How one source's record gets the ID it shares with the same record in another source."""
+    parts: list[str]                    # source columns; all filled: their values are the ID
+    key: str                            # its own key column, for a record with an empty part
+    source: str
+    ignore_punctuation: bool = False
+    hashed: bool = False                # personal data: a number instead of the value
+
+
+@dataclass
+class Member:
+    """One source's silver view inside a shared table."""
+    view: str
+    key: str                            # its own key column
+    picks: dict[str, str]               # column of the shared view -> column of this view
+    newest: Optional[str] = None
 
 
 @dataclass
@@ -187,6 +220,11 @@ class STable:
     extract: str = "changes"            # full | changes (what a load leaves in bronze)
     casts: dict[str, CType] = field(default_factory=dict)   # bronze column -> type silver gives it
     rule_abbr: Optional[dict[str, str]] = None      # abbreviations to spell out in rule outputs
+    # Tables with a filter rule: the silver SELECT without the filters (every bronze row), so
+    # the loads can tell "filtered out" from "not there". DuckDB syntax.
+    unfiltered: Optional[str] = None
+    members: list[Member] = field(default_factory=list)     # a shared table (Design.shared)
+    plain: dict[str, CType] = field(default_factory=dict)   # its types before they read as text
 
     def col(self, name: str) -> Optional[SCol]:
         return next((c for c in self.columns if c.name == name), None)
@@ -220,6 +258,10 @@ class Link:
     # "As of load" key: an update keeps it while the row still points at the same member.
     # Names the key column whose member decides (its own, or a mini-dimension's base).
     sticky: Optional[str] = None
+    # A shared dimension is found through the source's own table: fact column -> its key there.
+    own_col: Optional[str] = None
+    own_view: Optional[str] = None
+    own_key: Optional[str] = None
 
 
 @dataclass
@@ -261,6 +303,10 @@ class GTable:
     bridge_group: list[str] = field(default_factory=list)     # bridges: weighting group
     append_only: bool = False           # loaded rows never change (only Unknown keys repair)
     zero_missing: list[str] = field(default_factory=list)  # amounts zeroed when the row is gone
+    window_days: Optional[int] = None   # only compare rows this recent on each load
+    window_dates: list[str] = field(default_factory=list)   # date columns, the row's own first
+    window_today: str = ""              # SQL for today in the project's time zone
+    reload_date: Optional[tuple[str, str]] = None   # (alias, silver date) to reload a range by
     junk_cols: list[tuple[str, str]] = field(default_factory=list)  # junk dim: (nk, fact label)
     scd_label: Optional[int] = None     # Kimball type shown in docs when it differs (5, 7)
     durable_key: Optional[str] = None   # Type 7: column holding the durable key
@@ -287,6 +333,18 @@ class Design:
     notes: list[str] = field(default_factory=list)      # design decisions worth reading
     load_columns: bool = False                          # bronze also keeps LOAD_COLUMNS
     audit_dim: bool = False                             # gold.dim_audit, audit_key on facts
+    removed: dict[str, set[str]] = field(default_factory=dict)    # personal data left out
+    secrets: list[tuple[str, str, CType]] = field(default_factory=list)  # encrypted columns
+    hidden: set[str] = field(default_factory=set)        # "layer.table.column" holding a code
+    shared: list[STable] = field(default_factory=list)   # silver views that join sources (step 2)
+
+    @property
+    def views(self) -> list[STable]:
+        """Every silver view. d.silver alone is the tables that have a bronze table."""
+        return self.silver + self.shared
+
+    def view(self, name: str) -> Optional[STable]:
+        return next((s for s in self.views if s.name == name), None)
 
     def silver_by_key(self, key: str) -> Optional[STable]:
         return next((s for s in self.silver if s.key == key), None)
@@ -472,6 +530,8 @@ def rule_output_type(rule, cols: dict[str, SCol]) -> CType:
 
 
 def build_design(p: Project) -> Design:
+    from . import conform, security         # they import this module
+    full, p = p, security.without_removed(p)
     if p.target not in TARGETS:
         raise ValueError(f"Unknown target {p.target}")
     strategy = p.keys.strategy if p.keys.strategy in KEY_STRATEGIES[p.target] \
@@ -516,9 +576,11 @@ def build_design(p: Project) -> Design:
     counts: dict[str, int] = {}
     for v in base_names.values():
         counts[v] = counts.get(v, 0) + 1
+    groups = conform.usable(p, full, tables, picked_kind, warnings)
+    joined = {m.table for g in groups for m in g.members}
     for t in tables:
         k = table_key(t.source, t.schema_name, t.name)
-        if counts[base_names[k]] > 1:
+        if counts[base_names[k]] > 1 or k in joined:
             base_names[k] = f"{standardize(t.source)}_{base_names[k]}"
     if "date" in base_names.values():
         warnings.append("A source table is named 'date'; it clashes with dim_date. Rename it in step 3.")
@@ -592,7 +654,9 @@ def build_design(p: Project) -> Design:
         if blind:
             warnings.append(f"{src}: loads add changed rows to bronze, but {', '.join(blind)} "
                             "has no last-changed column, so the newest copy cannot be told "
-                            "apart. Pick the column in step 4b, or merge by key when landing")
+                            "apart. Pick the column in step 4b. Generated pipelines copy a "
+                            "database table like this in full; for files, merge by key when "
+                            "landing")
 
     if p.naming and p.naming.standard != "readable":
         off = []
@@ -615,8 +679,20 @@ def build_design(p: Project) -> Design:
     # ---- lookups folded into the dimension that uses them (no snowflake)
     folded_away: set[str] = set()
     if p.keys.fold_lookups:
-        folded_away = _fold_lookups(p, tables, by_key, kinds, sugg, notes)
+        folded_away = _fold_lookups(p, tables, by_key, kinds, sugg, notes) - joined
         silver = _children_first(silver)
+    shared: list[STable] = []
+    shared_of: dict[str, STable] = {}       # every member's key -> the shared table
+    for sg in groups:
+        made = conform.shared_table(sg, by_key, {s.name for s in silver + shared}, full,
+                                    warnings, notes)
+        if made is not None:
+            shared.append(made)
+            shared_of |= {m.table: made for m in sg.members}
+
+    # Tables with a filter rule, switched on or off: a rule switched off keeps the dimension's
+    # is_deleted column, so the flags can be cleared.
+    has_filter = {r.table for r in p.rules if r.kind == "filter"}
 
     # ---- dimensions first (facts need their keys)
     gold: list[GTable] = []
@@ -624,7 +700,11 @@ def build_design(p: Project) -> Design:
     for k, kind in kinds.items():
         if kind not in ("dimension", "lookup") or k in folded_away:
             continue
-        s = by_key[k]
+        s, own = by_key[k], by_key[k]
+        if k in shared_of:
+            s = shared_of[k]
+            if s.key != k:              # built once, with the first source's choices
+                continue
         choice = p.scd.get(k)
         scd = choice.type if choice else (sugg[k].suggested_scd if k in sugg and
                                           sugg[k].suggested_scd is not None else 1)
@@ -634,7 +714,11 @@ def build_design(p: Project) -> Design:
             warnings.append(f"{s.name}: no primary key; using '{nk[0]}' as the natural key")
         if p.keys.readable_dims:
             _make_readable(s, nk)
-        bronze_to_silver = {c.bronze: c.name for c in s.columns if c.bronze}
+        bronze_to_silver = {c.bronze: c.name for c in own.columns if c.bronze}
+        if s is not own:
+            seen_as = {v: n for n, v in s.members[0].picks.items()}
+            bronze_to_silver = {b: seen_as[n] for b, n in bronze_to_silver.items()
+                                if n in seen_as}
         tracked = [bronze_to_silver[c] for c in (choice.tracked if choice else
                                                  sugg[k].scd_tracked if k in sugg else [])
                    if c in bronze_to_silver and bronze_to_silver[c] not in nk]
@@ -651,9 +735,9 @@ def build_design(p: Project) -> Design:
             scd = 2
         tracked = [c for c in tracked if c not in mini_cols]
         if scd in (2, 3, 4, 6) and not tracked:
-            warnings.append(f"dim_{s.name}: Type {scd} needs tracked columns; none picked, "
-                            "using Type 1")
-            scd = 1
+            warnings.append(f"dim_{s.name}: Type {label or scd} needs tracked columns; none "
+                            "picked, using Type 1")
+            scd, label = 1, None
         sk = f"{s.name}_{ks}"
         cols = [GCol(sk, CType("bigint"), "sk", nullable=False)]
         cols += [GCol(c.name, c.ctype, "nk", nullable=False, silver=c.name)
@@ -675,6 +759,9 @@ def build_design(p: Project) -> Design:
             cols += [GCol(f"previous_{c}", s.col(c).ctype, "previous", silver=c) for c in tracked]
         if scd == 6:
             cols += [GCol(f"current_{c}", s.col(c).ctype, "current", silver=c) for c in tracked]
+        if p.keys.mark_deleted and (s.extract == "full" or k in has_filter) and \
+                not any(c.name.lower() == "is_deleted" for c in cols):
+            cols.append(GCol("is_deleted", CType("boolean"), "deleted", nullable=False))
         g = GTable(key=k, kind=kind, name=f"dim_{s.name}", silver=s.name, columns=cols, sk=sk,
                    natural_key=nk, scd_type=scd, tracked=tracked,
                    history=f"dim_{s.name}_history" if scd == 4 else None,
@@ -700,6 +787,9 @@ def build_design(p: Project) -> Design:
             warnings.append(f"{g.name}: composite natural key ({', '.join(nk)}); facts link to it "
                             "only when they carry every key column")
         dims[k] = g
+        for member, made in shared_of.items():
+            if made is s:
+                dims[member] = g
         gold.append(g)
         if mini_cols:
             mg = _mini_dimension(s, g, mini_cols, len(nk) == 1, warnings, ks)
@@ -865,6 +955,9 @@ def build_design(p: Project) -> Design:
                 target = dims.get(dl.dimension_key or "")
                 if not col or target is None:
                     continue
+                if dl.dimension_key in shared_of:
+                    link_items.append((dl, col, alias, src))
+                    continue
                 if len(target.natural_key) == 1:
                     link_items.append((dl, col, alias, src))
                 else:
@@ -872,14 +965,16 @@ def build_design(p: Project) -> Design:
                         "target": target, "items": [], "alias": alias, "src": src}
                     )["items"].append((dl, col))
 
-        def _add_link(target, pairs_, role, unknowns, alias, src):
+        def _add_link(target, pairs_, role, unknowns, alias, src, own=None):
+            # own: (fact column, view, key) in the source's own table of a shared dimension
             first_col, first_nk = pairs_[0]
+            named_by, named_to = (own[0], own[2]) if own else (first_col, first_nk)
             if alias == "h" and any(lk.dim == target.name and lk.role == role and
                                     lk.silver_col == first_col for lk in links):
                 return                          # the line already links that dimension
             base = target.name[4:]
-            nk_stem = re.sub(r"_(id|key|code|cd|num|no)$", "", first_nk)
-            col_stem = re.sub(r"_(id|key|code|cd|num|no)$", "", first_col)
+            nk_stem = re.sub(r"_(id|key|code|cd|num|no)$", "", named_to)
+            col_stem = re.sub(r"_(id|key|code|cd|num|no)$", "", named_by)
             if role:                            # inferred role: origin_location_key
                 key_col = f"{role}_{base}_{ks}"
             elif col_stem in (nk_stem, base):   # plain link: customer_id -> customer_key
@@ -887,22 +982,31 @@ def build_design(p: Project) -> Design:
             else:                               # salesperson_person_id -> salesperson_person_key
                 key_col = f"{col_stem}_{ks}"
             if any(lk.key_col == key_col for lk in links):
-                key_col = f"{first_col}_{ks}"
+                key_col = f"{named_by}_{ks}"
             if any(lk.key_col == key_col for lk in links):
-                key_col = f"{src.name}_{first_col}_{ks}"
+                key_col = f"{src.name}_{named_by}_{ks}"
             links.append(Link(silver_col=first_col, key_col=key_col, dim=target.name,
                               dim_sk=target.sk, dim_nk=first_nk,
                               dim_history=target.scd_type in (2, 6), role=role,
                               sticky=key_col if target.scd_type in (2, 6) else None,
                               unknown_value=unknowns[0], pairs=pairs_,
-                              unknown_values=unknowns, src=alias, src_silver=src.name))
+                              unknown_values=unknowns, src=alias, src_silver=src.name,
+                              own_col=own[0] if own else None, own_view=own[1] if own else None,
+                              own_key=own[2] if own else None))
             linked[alias].update(col for col, _ in pairs_)
+            if own:
+                linked[alias].add(own[0])
 
         for dl, col, alias, src in link_items:
             target = dims[dl.dimension_key or ""]
             nk = target.natural_key[0]
             nk_type = next(c.ctype for c in target.columns if c.name == nk)
-            _add_link(target, [(col, nk)], dl.role, [unknown_literal(nk_type)], alias, src)
+            own = None
+            if dl.dimension_key in shared_of:       # through the source's own table to the ID
+                member = by_key[dl.dimension_key]
+                own = (col, member.name, member.natural_key[0])
+                col = conform.fact_column(src, col, member, nk)
+            _add_link(target, [(col, nk)], dl.role, [unknown_literal(nk_type)], alias, src, own)
 
         for grp in composite_groups.values():
             target = grp["target"]
@@ -1259,34 +1363,84 @@ def build_design(p: Project) -> Design:
             for lk in links:
                 lk.sticky = lk.key_col
         prefix = "bridge_" if kind == "bridge" else "fact_"
+        window_days, window_dates = None, []
+        dated = [(n, date_src[key]) for n, key in date_keys if date_src[key][0] in "sh"]
+        dated.sort(key=lambda x: (x[1] != (asof_src, asof), x[1][0] != "s"))
+        # A date range can be reloaded when every row's values depend on that row alone
+        # (shared header amounts need all lines, which a header date keeps together).
+        reload_date = dated[0][1] if dated and kind == "fact" and grain and not grain_expr \
+            and (not alloc_map or dated[0][1][0] == "h") else None
+        if fs and fs.compare_days:
+            # Compare only recent rows, unless an older row can be wrong without changing.
+            why = ("a bridge's weights depend on every member of the group"
+                   if kind == "bridge" else
+                   "it has no grain, so loaded rows are never compared" if not grain else
+                   "an accumulating snapshot is updated long after its first date"
+                   if ftype == "accumulating_snapshot" else
+                   "current state rows can change at any age"
+                   if ftype == "current_state" and not grain_expr else
+                   "a snapshot each load only ever matches today's rows" if grain_expr else
+                   "shared header amounts must still add up when a line arrives late"
+                   if alloc_map else
+                   "summed line totals change when a line arrives late"
+                   if any(j.alias == "l" for j in joins) else
+                   "it has no date column to go by" if not dated else "")
+            if why:
+                warnings.append(f"{prefix}{s.name}: 'only compare the last N days' is not used "
+                                f"because {why}. Every row is compared.")
+            else:
+                window_days, own = fs.compare_days, dated[0][0]
+                window_dates = [own] + [c.name for c in cols if c.name != own and c.silver
+                                        and c.role in ("attribute", "grain") and c.src in "sh"
+                                        and c.ctype.is_temporal]
+                notes.append(
+                    f"{prefix}{s.name}: each load compares rows whose {own} is in the last "
+                    f"{window_days} days before the newest loaded one (or empty, or with "
+                    "another date that recent), plus rows waiting for a late dimension "
+                    "member. New rows always load. A correction to an older row is not picked "
+                    "up until a full compare: clear the setting in step 2, generate again, run "
+                    "the load once, then set it back.")
         gold.append(GTable(key=k, kind=kind, name=prefix + s.name, silver=s.name, columns=cols,
                            links=links, grain=grain, date_keys=date_keys, date_src=date_src,
                            joins=joins, asof=asof, asof_src=asof_src, fact_type=ftype,
                            load_mode=load_mode, grain_expr=grain_expr, allocated=alloc_map,
                            bridge_group=bridge_group, append_only=append_only,
-                           zero_missing=zero_missing))
+                           zero_missing=zero_missing, window_days=window_days,
+                           window_dates=window_dates, window_today=today,
+                           reload_date=reload_date))
 
     d = Design(target=p.target, key_strategy=strategy, unknown_member=p.keys.unknown_member,
                silver=_children_first(silver), gold=gold, date_dim=any_dates,
                warnings=warnings, notes=notes, load_columns=p.output.load_columns,
-               audit_dim=p.keys.audit_dim and any(g.kind in ("fact", "bridge") for g in gold))
+               audit_dim=p.keys.audit_dim and any(g.kind in ("fact", "bridge") for g in gold),
+               shared=shared)
     upper = bool(p.naming and p.naming.standard == "upper")
     back = {v: k for k, v in reversed(p.naming.abbreviations.items())} \
         if p.naming and p.naming.shorten else {}
-    return _restyle_columns(d, upper, back) if upper or back else d
+    if upper or back:
+        d = _restyle_columns(d, upper, back)
+    security.protect(d, full)
+    # After the renaming, so the SELECT spells every column the way the silver view does.
+    from .sqlgen import unfiltered_select       # sqlgen imports this module
+    for s in d.silver:
+        if any(r.enabled and r.kind == "filter" and r.table == s.key for r in p.rules):
+            s.unfiltered = unfiltered_select(s, p.rules)
+    return d
 
 
 # Columns every warehouse has under the same name, whatever the standard.
-FIXED_COLUMNS = {"effective_from", "effective_to", "is_current", "audit_key", "date_key"}
+FIXED_COLUMNS = {"effective_from", "effective_to", "is_current", "audit_key", "date_key",
+                 "is_deleted"}
 # Fields that name tables, views, sources or source columns, not warehouse columns.
 _NOT_COLUMNS = {
-    SCol: {"bronze", "rule_id", "expr_of", "fold"}, GCol: {"role", "src"},
+    SCol: {"bronze", "rule_id", "expr_of", "fold", "match"}, GCol: {"role", "src"},
+    Member: {"view"},
     STable: {"key", "source", "schema_name", "table", "bronze_name", "name", "bronze_columns",
-             "folds", "extract", "casts", "rule_abbr"},
-    Link: {"dim", "role", "unknown_value", "unknown_values", "src", "src_silver"},
+             "folds", "extract", "casts", "rule_abbr", "unfiltered"},
+    Link: {"dim", "role", "unknown_value", "unknown_values", "src", "src_silver", "own_view"},
     Join: {"alias", "silver", "src"},
     GTable: {"key", "kind", "name", "silver", "asof_src", "fact_type", "load_mode", "mini",
-             "mini_of", "history", "date_src", "grain_expr"},
+             "mini_of", "history", "date_src", "grain_expr", "window_today", "reload_date"},
 }
 
 
@@ -1295,8 +1449,10 @@ def _restyle_columns(d: Design, upper: bool, short: dict[str, str]) -> Design:
     above only ever see one spelling. A column must be spelled alike everywhere: Fabric
     Warehouse tells ID and id apart. Step 3 already shortened the source columns, and a name
     you typed there stays as typed; this pass shortens the names made here (customer_sk)."""
-    typed = {c.name for s in d.silver for c in s.columns if c.bronze and not c.expr_of}
-    every = {c.name for t in d.silver + d.gold for c in t.columns}
+    typed = {c.name for s in d.views for c in s.columns if c.bronze and not c.expr_of}
+    # A source column that happens to be called is_deleted follows the standard like any other.
+    own_flag = {"is_deleted"} & {c.name for s in d.views for c in s.columns}
+    every = {c.name for t in d.views + d.gold for c in t.columns}
     styled: dict[str, str] = {}
     for n in every if short else ():
         new = "_".join(short.get(w, w) for w in n.split("_"))
@@ -1306,7 +1462,7 @@ def _restyle_columns(d: Design, upper: bool, short: dict[str, str]) -> Design:
 
     def name(n: str) -> str:
         n = styled.get(n, n)
-        return n.upper() if upper and n not in FIXED_COLUMNS else n
+        return n.upper() if upper and n not in FIXED_COLUMNS - own_flag else n
 
     def sql(e: str) -> str:         # quoted names; the ones before a dot are table aliases
         return re.sub(r'"([^"]+)"(\.?)', lambda m: m.group(0) if m.group(2) else
@@ -1321,6 +1477,8 @@ def _restyle_columns(d: Design, upper: bool, short: dict[str, str]) -> Design:
             return type(v)(walk(x, field_name) for x in v)
         if isinstance(v, dict):
             return {name(k): walk(x, field_name) for k, x in v.items()}
+        if isinstance(v, GCol) and v.role == "deleted":
+            return v                    # the warehouse's own column keeps its fixed name
         if dataclasses.is_dataclass(v):
             skip = _NOT_COLUMNS[type(v)]
             new = {f.name: walk(getattr(v, f.name), f.name) for f in dataclasses.fields(v)
@@ -1333,9 +1491,12 @@ def _restyle_columns(d: Design, upper: bool, short: dict[str, str]) -> Design:
                 new["date_src"] = {name(k): (a, c if a == "=" else name(c))
                                    for k, (a, c) in v.date_src.items()}
                 new["grain_expr"] = {name(k): e for k, e in v.grain_expr.items()}
+                if v.reload_date:
+                    new["reload_date"] = (v.reload_date[0], name(v.reload_date[1]))
             return dataclasses.replace(v, **new)
         return v
-    return dataclasses.replace(d, silver=walk(d.silver), gold=walk(d.gold))
+    return dataclasses.replace(d, silver=walk(d.silver), gold=walk(d.gold),
+                               shared=walk(d.shared))
 
 
 # ---------------------------------------------------------------- lookup folding

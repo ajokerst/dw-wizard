@@ -124,3 +124,16 @@ def test_renders_everywhere(target, output):
     if target in ("tsql", "fabric") and output == "sql":
         gold = files["sql/03_gold_tables.sql"]
         assert "GO\n\nCREATE OR ALTER VIEW [gold].[dim_carrier_current]" in gold
+
+
+@pytest.mark.parametrize("scd", [2, 3, 4, 5, 6, 7])
+def test_history_without_any_ticked_column_still_gives_a_working_script(scd):
+    """Type 7 kept its "current" view, which reads is_current, on a table without it."""
+    p = proj("tsql")
+    p.scd = {g.key: ScdChoice(type=scd) for g in build_design(p).gold if g.kind == "dimension"}
+    d = build_design(p)
+    dims = [g for g in d.gold if g.key in p.scd and g.kind == "dimension"]
+    assert dims and all(g.scd_type == 1 and g.scd_label is None and g.durable_key is None
+                        for g in dims)
+    assert any(f"Type {scd} needs" in w for w in d.warnings)
+    assert "is_current" not in bundle_files(p)["sql/03_gold_tables.sql"]

@@ -7,13 +7,18 @@ Usage:
 Authentication is Windows (Trusted_Connection). A scratch database is dropped at the end
 unless --keep is given. Run only against a development SQL Server. Also runs the v0.5
 scenarios in tests/v05_scenarios.py, each in its own scratch database (<database>_<scenario>),
-and the v0.8 type scan, data file and compare (<database>_v08).
+the v0.8 type scan, data file and compare (<database>_v08), and four days of v0.9 daily
+loads (<database>_v09), and the warehouse.py tool of v0.10 (<database>_v10), and
+privacy and access of v0.11 with real database users (<database>_security). The data contracts
+of v0.12 run in the v0.10 part. One dimension from two systems and the row counts of v0.13 run
+in their own database (<database>_shared).
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import decimal
+import json
 import pathlib
 import re
 import sys
@@ -21,7 +26,12 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-import pyodbc  # noqa: E402
+try:
+    import pyodbc  # noqa: E402
+    __import__("yaml")
+except ImportError as e:
+    sys.exit(f"{e.name} is not installed here yet. Double-click \"Start DW Wizard.bat\" once: it "
+             "installs everything. Then run this check again.")
 
 from dwwizard.design import build_design  # noqa: E402
 from dwwizard.output import bundle_files  # noqa: E402
@@ -124,7 +134,8 @@ def run_v05_scenarios(args, master, failures: list[str]) -> None:
     with the DuckDB-proven results."""
     from dwwizard.sqlgen import finalize
     from v05_scenarios import ALL, norm
-    order = ["sql/00_schemas.sql", "sql/01_bronze_tables.sql", "sql/02_silver_views.sql",
+    order = ["sql/00_schemas.sql", "sql/01_bronze_tables.sql",
+                 "sql/01a_run_log.sql", "sql/02_silver_views.sql",
              "sql/03_gold_tables.sql", "sql/04_dim_date.sql", "sql/05_load_procedures.sql",
              "sql/07_indexes.sql"]
     for sc in ALL:
@@ -273,6 +284,343 @@ def run_v08(args, master, failures: list[str]) -> None:
             master.execute(drop)
 
 
+class Live:
+    """tests/v09_scenarios.py on a real SQL Server (one scratch database, autocommit)."""
+    target = "tsql"
+
+    def __init__(self, con, failures: list[str]):
+        self.con, self.failures = con, failures
+
+    def batches(self, files: dict, paths: list[str]) -> None:
+        for path in paths:
+            if path in files:
+                self.failures += run_batches(self.con, files[path], f"v0.9 {path}")
+
+    def setup(self, files):
+        self.batches(files, sorted(k for k in files if k.startswith("sql/") and "06_" not in k))
+
+    def native(self, sql):
+        cur = self.con.execute(sql)
+        return cur.fetchall() if cur.description else []
+
+    def ask(self, sql):
+        from dwwizard.sqlgen import finalize
+        return self.native(finalize(sql, "tsql", pretty=False))
+
+    def insert(self, schema, table, rows):
+        for r in rows:
+            self.con.execute(f"INSERT INTO [{schema}].[{table}] VALUES "
+                             f"({', '.join('?' * len(r))})", r)
+
+    def load(self, files):
+        self.batches(files, ["sql/06_run_load.sql"])
+
+    def gate(self, files):
+        """The whole gate script as one batch, like the pipeline sends it. Returns its error."""
+        try:
+            cur = self.con.execute(files["dq/dq_gate.sql"])
+            while cur.nextset():        # the error comes after the result rows
+                pass
+        except pyodbc.Error as e:
+            return str(e)
+        return ""
+
+    def clean_up(self, files):
+        self.con.execute("EXEC [bronze].[clean_up]")
+
+
+def run_v09(args, master, failures: list[str]) -> None:
+    """v0.9: the pipeline's incremental copy, deleted and filtered rows, a compare window,
+    bronze clean-up and the checks gate, played over four days."""
+    import v09_scenarios
+    before = len(failures)
+    db = f"{args.database}_v09"
+    drop = (f"IF DB_ID(N'{db}') IS NOT NULL BEGIN ALTER DATABASE [{db}] SET SINGLE_USER "
+            f"WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]; END")
+    master.execute(drop)
+    master.execute(f"CREATE DATABASE [{db}]")
+    con = connect(args.server, db, autocommit=True)
+    try:
+        failures += [f"v0.9: {x}" for x in v09_scenarios.run(Live(con, failures))]
+    except Exception as e:
+        failures.append(f"v0.9: {type(e).__name__}: {str(e)[:400]}")
+    finally:
+        con.close()
+        if not args.keep:
+            master.execute(drop)
+    print("v0.9 daily loads on SQL Server:",
+          "ok" if len(failures) == before else "see failures")
+
+
+def statements(text: str) -> list[str]:
+    """The queries of a file, without comments."""
+    text = "\n".join(x for x in text.splitlines() if not x.lstrip().startswith("--"))
+    return [q for q in re.split(r";\s*$", text, flags=re.M) if q.strip()]
+
+
+def run_v10(args, master, failures: list[str]) -> None:
+    """v0.10: warehouse.py itself, on a scratch database: deploy, load, a failed step, restart,
+    a date reload, a failed check and an upgrade that keeps the rows."""
+    import os
+    import subprocess
+    import tempfile
+
+    import v09_scenarios as V
+    from dwwizard.project import KeySettings
+    before = len(failures)
+    db = f"{args.database}_v10"
+    drop = (f"IF DB_ID(N'{db}') IS NOT NULL BEGIN ALTER DATABASE [{db}] SET SINGLE_USER "
+            f"WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]; END")
+    master.execute(drop)
+    master.execute(f"CREATE DATABASE [{db}]")
+
+    def check(label, ok, said="") -> None:
+        if not ok:
+            failures.append(f"v0.10 {label}: {str(said)[-700:]}")
+
+    with tempfile.TemporaryDirectory() as folder:
+        root = pathlib.Path(folder)
+
+        def write(p) -> None:
+            for path, text in bundle_files(p).items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text, encoding="utf-8")
+
+        def tool(*words) -> tuple[int, str]:
+            done = subprocess.run([sys.executable, "warehouse.py", *words, "--env", "dev"],
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8",
+                                  env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+            return done.returncode, done.stdout + done.stderr
+
+        old = V.project("tsql")
+        old.keys = KeySettings(mark_deleted=False)
+        write(old)
+        (root / "settings" / "dev.toml").write_text(
+            f'[warehouse]\nserver = {json.dumps(args.server)}\ndatabase = "{db}"\nlogin = "windows"\n'
+            "trust_server_certificate = true\n", encoding="utf-8")
+        con = None
+        try:
+            code, said = tool("deploy", "--yes")
+            check("deploy", code == 0, said)
+            code, said = tool("check")
+            check("second look finds nothing", "Nothing to change" in said, said)
+            con = connect(args.server, db, autocommit=True)
+
+            def rows(sql):
+                return [tuple(r) for r in con.execute(sql).fetchall()]
+
+            def orders(first: int, last: int) -> None:
+                con.execute("DELETE FROM bronze.shop__dbo__orders")
+                con.execute("INSERT INTO bronze.shop__dbo__orders VALUES "
+                            f"(1, 1, '20250601', {first}, 'ok', '2026-01-01'), "
+                            "(2, 2, '20260228', 20, 'ok', '2026-02-28'), "
+                            f"(3, 1, '20260301', {last}, 'ok', '2026-03-01')")
+
+            con.execute("INSERT INTO bronze.crm__dbo__customers VALUES (1, 'Ann'), (2, 'Bob')")
+            orders(10, 30)
+            amount = "SELECT CAST(amount AS INT) FROM gold.fact_order WHERE order_id = 1"
+            code, said = tool("load")
+            check("load", code == 0 and "gold.fact_order: 3 rows  (+3)" in said, said)
+
+            view = rows("SELECT definition FROM sys.sql_modules WHERE object_id = "
+                        "OBJECT_ID(N'silver.[order]')")[0][0]
+            con.execute("DROP VIEW silver.[order]")
+            code, said = tool("load")
+            check("a broken step fails the load", code == 1 and "gold.fact_order" in said, said)
+            last = ("SELECT step, status FROM ops.run_log WHERE run_id = (SELECT TOP 1 run_id "
+                    "FROM ops.run_log WHERE step_no = 0 ORDER BY started_at DESC) AND "
+                    "(step_no = 0 OR step LIKE 'gold.%') ORDER BY step_no")
+            check("the failure is logged", rows(last) == [
+                ("run", "failed"), ("gold.dim_customer", "ok"), ("gold.fact_order", "failed")],
+                rows(last))
+            con.execute(view)
+            code, said = tool("load", "--restart")
+            check("restart", code == 0 and rows(last) == [("run", "ok"), ("gold.fact_order", "ok")],
+                  said + str(rows(last)))
+
+            orders(11, 30)
+            code, said = tool("load")
+            check("an old fix waits", code == 0 and rows(amount) == [(10,)], said)
+            code, said = tool("reload", "--from", "2025-06-01", "--to", "2025-06-01")
+            check("date reload", code == 0 and rows(amount) == [(11,)], said)
+
+            orders(11, -5)
+            code, said = tool("load")
+            check("a failed check fails the load", code == 1 and "amount_ok (1)" in said, said)
+            orders(11, 30)
+
+            write(V.project("tsql"))            # the same warehouse, now with is_deleted
+            code, said = tool("deploy", "--yes")
+            check("upgrade", code == 0 and "add column is_deleted" in said, said)
+            code, said = tool("load")
+            check("load after the upgrade", code == 0 and rows(
+                "SELECT customer_id, CAST(is_deleted AS INT) FROM gold.dim_customer WHERE "
+                "customer_id > 0 ORDER BY customer_id") == [(1, 0), (2, 0)], said)
+            asked = V.project("tsql")
+            asked.metrics, asked.questions = V.METRICS, V.QUESTIONS
+            sheets = bundle_files(asked)
+            got = [[float(x) for x in rows(q)[0]] for q in statements(sheets["metrics/metrics.sql"])]
+            check("metrics", got == [[61.0], [3.0], [61 / 3], [2.0]], got)
+            got = [(r[0], float(r[1]), float(r[2])) for q in
+                   statements(sheets["metrics/questions.sql"]) for r in rows(q)]
+            check("questions", got == [("Ann", 41.0, 20.5), ("Bob", 20.0, 20.0)], got)
+            code, said = tool("status")
+            check("status", code == 0 and "gold.fact_order" in said, said)
+
+            # v0.12: data contracts
+            from dwwizard.project import ContractSettings, SourcePromise, TablePromise
+
+            def promised(on_break: str):
+                p = V.project("tsql")
+                p.contracts = ContractSettings(
+                    on=True, refresh_hours=24, sources={"shop": SourcePromise(
+                        owner="Shop team", on_break=on_break)},
+                    promises={"shop.dbo.orders": TablePromise(allowed={"Status": ["ok"]})})
+                return p
+            write(promised("stop"))
+            code, said = tool("deploy", "--yes")
+            check("contract deploy", code == 0 and "contract version 1.0.0" in said, said)
+            code, said = tool("load")
+            check("contracts kept", code == 0 and "ok       contract shop" in said, said)
+            con.execute("INSERT INTO bronze.shop__dbo__orders VALUES (4, 1, '20260302', 5, '?', "
+                        "'2026-03-02')")
+            code, said = tool("load")
+            check("a broken promise stops the load", code == 1 and "Status is one of: ok (1 broken)"
+                  in said and "Ask Shop team" in said and rows(
+                      "SELECT COUNT(*) FROM gold.fact_order") == [(3,)], said)
+            code, said = tool("contract")
+            check("contract command", code == 1 and "BROKEN   shop" in said and "kept     crm" in
+                  said, said)
+            write(promised("warn"))
+            tool("deploy", "--yes")
+            code, said = tool("load")
+            check("a warning lets the load go on", code == 0 and "WARNING contract shop" in said
+                  and rows("SELECT COUNT(*) FROM gold.fact_order") == [(4,)], said)
+            fewer = promised("warn")
+            fewer.contracts.tables = ["gold.fact_order"]
+            write(fewer)
+            code, said = tool("deploy", "--yes")
+            stopped = code == 1 and "table gold.dim_customer is gone" in said
+
+            # v0.12: warehouse.py copies the sources itself, from a second database
+            src = f"{db}_src"
+            master.execute(drop.replace(db, src))
+            master.execute(f"CREATE DATABASE [{src}]")
+            other = connect(args.server, src, autocommit=True)
+            other.execute("CREATE TABLE dbo.Customers (CustomerID INT, FullName VARCHAR(40)); "
+                          "CREATE TABLE dbo.Orders (OrderID INT, CustomerID INT, OrderDate DATE, "
+                          "Amount DECIMAL(10,2), Status VARCHAR(10), UpdatedAt DATETIME2); "
+                          "INSERT INTO dbo.Customers VALUES (1, 'Ann'), (2, 'Bob'), (3, 'Cy'); "
+                          "INSERT INTO dbo.Orders VALUES (7, 3, '20260304', 9.5, 'ok', "
+                          "'2026-03-04'), (8, 3, NULL, NULL, NULL, '2026-03-05')")
+            copied = V.project("tsql")
+            copied.output.output, copied.checks = "sql", []
+            write(copied)
+            settings = root / "settings" / "dev.toml"
+            text = settings.read_text(encoding="utf-8")
+            settings.write_text(text + "".join(
+                f'\n[source.{n}]\nserver = {json.dumps(args.server)}\ndatabase = "{src}"\n'
+                'login = "windows"\ntrust_server_certificate = true\n' for n in ("shop", "crm")),
+                encoding="utf-8")
+            code, said_ = tool("deploy", "--yes")
+            code, said_ = tool("check")
+            check("the sources can be read", code == 0 and "ok       shop.Orders" in said_, said_)
+            code, said_ = tool("load")
+            check("the sources are copied", code == 0 and "crm.Customers: 3 rows" in said_ and rows(
+                "SELECT order_id, CAST(amount AS FLOAT) FROM gold.fact_order WHERE order_id > 6 "
+                "ORDER BY order_id") == [(7, 9.5), (8, None)], said_)
+            other.execute("DELETE FROM dbo.Customers")
+            code, said_ = tool("load")
+            check("rows are counted in the source", rows(
+                "SELECT source_rows FROM ops.source_rows WHERE bronze_table = "
+                "'shop__dbo__orders'") == [(2,)], said_)
+            check("an empty source never empties bronze", code == 1 and
+                  "Bronze was left as it was" in said_, said_)
+            other.close()
+            if not args.keep:
+                master.execute(drop.replace(db, src))
+            check("deploy stops before it breaks the contract", stopped, said)
+        except Exception as e:
+            failures.append(f"v0.10: {type(e).__name__}: {str(e)[:400]}")
+        finally:
+            if con is not None:
+                con.close()
+            if not args.keep:
+                master.execute(drop.replace(db, f"{db}_src"))
+                master.execute(drop)
+    print("v0.10 warehouse.py and v0.12 contracts on SQL Server:",
+          "ok" if len(failures) == before else "see failures")
+
+
+def run_shared(args, master, failures: list[str]) -> None:
+    """v0.13: the customers of two systems as one dimension, from the start and in a warehouse
+    that already runs, and the row counts of each load."""
+    import os
+    import subprocess
+    import tempfile
+
+    import shared_scenarios as S
+    before = len(failures)
+    db = f"{args.database}_shared"
+    drop = (f"IF DB_ID(N'{db}') IS NOT NULL BEGIN ALTER DATABASE [{db}] SET SINGLE_USER "
+            f"WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]; END")
+    for later in (False, True):
+        master.execute(drop)
+        master.execute(f"CREATE DATABASE [{db}]")
+        con = None
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+
+            def write(p) -> None:
+                for path, text in bundle_files(p).items():
+                    (root / path).parent.mkdir(parents=True, exist_ok=True)
+                    (root / path).write_text(text, encoding="utf-8")
+                (root / "settings" / "dev.toml").write_text(
+                    f'[warehouse]\nserver = {json.dumps(args.server)}\ndatabase = "{db}"\n'
+                    'login = "windows"\ntrust_server_certificate = true\n', encoding="utf-8")
+
+            def tool(*words) -> tuple[int, str]:
+                done = subprocess.run([sys.executable, "warehouse.py", *words, "--env", "dev"],
+                                      cwd=root, capture_output=True, text=True, encoding="utf-8",
+                                      env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                return done.returncode, done.stdout + done.stderr
+
+            def fill(p, samples) -> None:
+                for s in build_design(p).silver:
+                    con.execute(f"DELETE FROM bronze.[{s.bronze_name}]")
+                load_bronze(con, build_design(p), samples)
+
+            def ask(sql):
+                return con.execute(sql).fetchall()
+            try:
+                con = connect(args.server, db, autocommit=True)
+                if later:
+                    failures += [f"v0.13 joined later: {x}" for x in S.join_later(
+                        "tsql", write, tool, fill, ask)]
+                    continue
+                p = S.project("tsql")
+                p.extracts = {"crm": "full", "erp": "full"}
+                write(p)
+                code, said = tool("deploy", "--yes")
+                if code:
+                    failures.append(f"v0.13 deploy: {said[-900:]}")
+                    continue
+                failures += [f"v0.13 {x}" for x in S.two_days(
+                    lambda samples: fill(p, samples), lambda: tool("load"), ask)]
+                code, said = tool("counts")
+                if code or "erp.dbo.Clients" not in said:
+                    failures.append(f"v0.13 counts: {said[-500:]}")
+            except Exception as e:
+                failures.append(f"v0.13: {type(e).__name__}: {str(e)[:400]}")
+            finally:
+                if con is not None:
+                    con.close()
+                if not args.keep:
+                    master.execute(drop)
+    print("v0.13 shared customers and row counts on SQL Server:",
+          "ok" if len(failures) == before else "see failures")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", default="localhost")
@@ -304,7 +652,8 @@ def main() -> int:
     failures: list[str] = []
     con = connect(args.server, db)
     try:
-        order = ["sql/00_schemas.sql", "sql/01_bronze_tables.sql", "sql/02_silver_views.sql",
+        order = ["sql/00_schemas.sql", "sql/01_bronze_tables.sql",
+                 "sql/01a_run_log.sql", "sql/02_silver_views.sql",
                  "sql/03_gold_tables.sql", "sql/04_dim_date.sql", "sql/05_load_procedures.sql",
                  "sql/07_indexes.sql"]
         for path in order:
@@ -449,6 +798,11 @@ def main() -> int:
 
         run_v05_scenarios(args, master, failures)
         run_v08(args, master, failures)
+        run_v09(args, master, failures)
+        run_v10(args, master, failures)
+        run_shared(args, master, failures)
+        from live_security import run_security
+        run_security(args, master, failures)
     finally:
         con.close()
         if not args.keep:

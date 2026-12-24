@@ -8,18 +8,20 @@ import dataclasses
 import re
 from typing import Optional
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
-from . import __version__, coltypes, compare, dq, llm_detect, llm_refine
+from . import (__version__, coltypes, compare, conform, contracts, dq, llm_detect, llm_refine, metrics, second_load,
+               security)
 from .config import config_file, sample_rows, settings
 from .design import DEFAULT_KEY_STRATEGY, KEY_STRATEGIES, TIME_ZONES, build_design
 from .ingest.csv_schema import SchemaCsvError, parse_csv_file, parse_csv_text
 from .ingest.db_metadata import ConnectionRequest, read_schema
-from .ingest import data_file
+from .ingest import data_file, odcs, rest_source
 from .ingest.json_source import infer_from_json
 from .lineage import lineage_html
 from .models import Schema, Suggestions
@@ -28,7 +30,7 @@ from .naming import (STANDARDS, lint_column, parse_abbreviations,
 from .options import all_options
 from .output import _hdr, build_bundle, bundle_files
 from .project import Check, Naming, Project
-from .security import LocalOnly
+from .local_only import LocalOnly
 from .sample import SampleTable, TestReport, json_rows, parse_sample_csv, pull_live, run_test
 from .sqlgen import describe_rule, silver_views
 from .suggest import column_prefix, suggest
@@ -53,11 +55,13 @@ def options() -> dict:
 # ---------------------------------------------------------------- step 1: bronze
 @app.post("/api/bronze/csv", response_model=Schema)
 async def upload_csv(file: UploadFile = File(...), source: str = "default") -> Schema:
-    """Load a CSV of table schemas."""
+    """Load a CSV of table schemas, or a data contract (ODCS, .yaml)."""
     try:
         text = (await file.read()).decode("utf-8-sig")
+        if (file.filename or "").lower().endswith((".yaml", ".yml", ".json")):
+            return odcs.parse(text, "" if source in ("default", "source1") else source)
         return parse_csv_text(text, default_source=source)
-    except (SchemaCsvError, UnicodeDecodeError) as e:
+    except (SchemaCsvError, odcs.ContractError, UnicodeDecodeError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -69,7 +73,52 @@ def connect(req: ConnectionRequest) -> Schema:
     except ImportError as e:
         raise HTTPException(status_code=501, detail=f"Driver not installed: {e}")
     except Exception as e:  # driver errors vary by engine
-        raise HTTPException(status_code=400, detail=f"{type(e).__name__}: {e}")
+        text = f"{type(e).__name__}: {e}"
+        secret = req.password.get_secret_value() if req.password else ""
+        if len(secret) >= 3:        # a driver must not echo the password back
+            text = text.replace(secret, "***")
+        raise HTTPException(status_code=400, detail=text)
+
+
+# ---------------------------------------------------------------- step 1: REST API
+@app.exception_handler(RequestValidationError)
+async def hide_input(request: Request, exc: RequestValidationError):
+    """The default answer repeats the request body, which can hold a key or password."""
+    errors = [{k: v for k, v in e.items() if k in ("loc", "msg", "type")} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
+
+@app.post("/api/rest/test")
+def rest_test(req: rest_source.Probe) -> dict:
+    """Try a REST address: the records, paging and fields found. GET only; key not stored."""
+    try:
+        return rest_source.probe(req)
+    except rest_source.ApiError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:      # never echo an unexpected error: it may hold the key
+        raise HTTPException(status_code=400,
+                            detail=f"Could not read that API ({type(e).__name__})")
+
+
+class RestSampleRequest(BaseModel):
+    source: str
+    config: dict[str, Any]
+    secret: Optional[SecretStr] = None
+    rows: Optional[int] = None
+
+
+@app.post("/api/sample/rest", response_model=dict[str, SampleTable])
+def sample_rest(req: RestSampleRequest) -> dict:
+    """Step 5: first rows from a saved REST source."""
+    try:
+        return rest_source.sample_records(
+            req.source, req.config, req.secret.get_secret_value() if req.secret else "",
+            sample_rows(req.rows))
+    except rest_source.ApiError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=400,
+                            detail=f"Could not read that API ({type(e).__name__})")
 
 
 class JsonSourceRequest(BaseModel):
@@ -315,8 +364,24 @@ class LineageRequest(BaseModel):
 def lineage_page(req: LineageRequest) -> Response:
     """The clickable lineage graph for the current design, as one page."""
     try:
-        return Response(lineage_html(build_design(req.project), req.project, req.theme),
+        return Response(lineage_html(build_design(req.project),
+                                     security.without_removed(req.project), req.theme),
                         media_type="text/html")
+    except (ValueError, KeyError) as e:
+        raise _bad(e)
+
+
+# ---------------------------------------------------------------- step 4c: privacy and access
+class PrivacyRequest(BaseModel):
+    project: Project
+    samples: dict[str, SampleTable] = Field(default_factory=dict)   # read here, never returned
+
+
+@app.post("/api/privacy")
+def privacy(req: PrivacyRequest) -> dict:
+    """Columns that may hold personal data, and what the target can do about them."""
+    try:
+        return security.review(req.project, req.samples)
     except (ValueError, KeyError) as e:
         raise _bad(e)
 
@@ -382,6 +447,20 @@ def test_design(req: TestRequest) -> TestReport:
         raise _bad(e)
 
 
+class SecondRequest(BaseModel):
+    project: Project
+    samples: dict[str, SampleTable] = Field(default_factory=dict)
+
+
+@app.post("/api/sample/second", response_model=second_load.SecondLoad)
+def sample_second(req: SecondRequest) -> second_load.SecondLoad:
+    """Make up a second load from the sample rows, with a list of what changed."""
+    try:
+        return second_load.make(req.project, build_design(req.project), req.samples)
+    except (ValueError, KeyError) as e:
+        raise _bad(e)
+
+
 # ---------------------------------------------------------------- step 6: data quality
 class DqSuggestRequest(BaseModel):
     project: Project
@@ -392,7 +471,88 @@ class DqSuggestRequest(BaseModel):
 def dq_suggest(req: DqSuggestRequest) -> list[Check]:
     """Default checks for the current design."""
     try:
-        return dq.suggest_checks(build_design(req.project), req.sample_values)
+        return dq.suggest_checks(build_design(req.project), req.sample_values,
+                                 dq.ages(req.project))
+    except (ValueError, KeyError) as e:
+        raise _bad(e)
+
+
+@app.post("/api/dq/overview")
+def dq_overview(p: Project) -> dict:
+    """The five C's, how old each source may be, and things kept in two places."""
+    try:
+        return dq.overview(build_design(p), p)
+    except (ValueError, KeyError) as e:
+        raise _bad(e)
+
+
+# ---------------------------------------------------------------- step 2: one thing, many sources
+class SharedRequest(BaseModel):
+    project: Project
+    samples: dict[str, SampleTable] = Field(default_factory=dict)
+
+
+@app.post("/api/shared")
+def shared_tables(req: SharedRequest) -> dict:
+    """Things two sources both keep, and how well the chosen columns match them. The sample
+    rows are read here and never stored or sent on."""
+    return conform.look(req.project, req.samples)
+
+
+# ---------------------------------------------------------------- step 6b: metrics
+@app.post("/api/metrics")
+def metrics_info(p: Project) -> dict:
+    """Suggested metrics, what is wrong with yours, usable columns, and question status."""
+    try:
+        return metrics.describe(p, build_design(p))
+    except (ValueError, KeyError) as e:
+        raise _bad(e)
+
+
+class MetricsPreviewRequest(BaseModel):
+    project: Project
+    samples: dict[str, SampleTable] = Field(default_factory=dict)
+    metrics: list[str] = Field(default_factory=list)       # metric ids
+    question: Optional[str] = None                         # or one question id
+
+
+@app.post("/api/metrics/preview")
+def metrics_preview(req: MetricsPreviewRequest) -> dict:
+    """Metrics or a question, run on the sample rows in a scratch DuckDB."""
+    try:
+        return metrics.preview(req.project, build_design(req.project), req.samples,
+                               req.metrics, req.question)
+    except (ValueError, KeyError) as e:
+        raise _bad(e)
+
+
+class MetricsMatchRequest(BaseModel):
+    project: Project
+    text: str
+
+
+@app.post("/api/metrics/match")
+def metrics_match(req: MetricsMatchRequest) -> dict:
+    """Metrics and "by" columns that the words of a question point at."""
+    try:
+        got = metrics.match(req.text, build_design(req.project), req.project)
+    except (ValueError, KeyError) as e:
+        raise _bad(e)
+    return {**got, "add": [m.model_dump() for m in got["add"]]}
+
+
+# ---------------------------------------------------------------- step 6c: data contracts
+class ContractsRequest(BaseModel):
+    project: Project
+    samples: dict[str, SampleTable] = Field(default_factory=dict)
+
+
+@app.post("/api/contracts")
+def contracts_info(req: ContractsRequest) -> dict:
+    """What the sources promise (tried on the sample rows) and what the warehouse promises."""
+    try:
+        p = security.without_removed(req.project)
+        return contracts.describe(build_design(req.project), p, req.samples)
     except (ValueError, KeyError) as e:
         raise _bad(e)
 

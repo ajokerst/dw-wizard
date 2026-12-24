@@ -72,7 +72,8 @@ with sync_playwright() as p:
     shot(page, "02_sources_csv_loaded")
 
     # Step 1: JSON API sample
-    page.get_by_role("tab", name="API / JSON sample").click()
+    page.get_by_role("tab", name="REST API").click()
+    page.get_by_role("button", name="Paste a JSON sample instead").click()
     page.get_by_label("Source name").fill("billing_api")
     page.get_by_label("Entity name").fill("invoices")
     page.get_by_label("Sample response").fill(json.dumps(PAYLOAD))
@@ -83,9 +84,8 @@ with sync_playwright() as p:
     if PG:
         sock = sys.argv[sys.argv.index("--pg-socket") + 1]
         port = sys.argv[sys.argv.index("--pg-port") + 1]
-        page.get_by_role("tab", name="Database").click()
+        page.get_by_role("tab", name="Postgres").click()
         page.get_by_label("Source name").fill("fleet_pg")
-        page.get_by_label("Engine").select_option("postgres")
         page.get_by_label("Server", exact=True).fill(sock)
         page.get_by_label("Port", exact=True).fill(port)
         page.get_by_label("Database", exact=True).fill("postgres")
@@ -249,7 +249,7 @@ with sync_playwright() as p:
     expect(page.locator(".table-card", has_text="fact_load").get_by_text("cost_per_mile")).to_be_visible()
     # How each source loads: safe default, and a full copy is a choice per source
     mode = page.get_by_label("How tms loads")
-    expect(mode).to_have_value("changes")
+    expect(mode).to_have_value("")
     mode.select_option("full")
     expect(page.get_by_text(re.compile("A row missing from a copy was deleted"))).to_be_visible()
     page.locator(".source-load", has=mode).locator("summary").click()
@@ -258,6 +258,12 @@ with sync_playwright() as p:
     mode.select_option("changes")
     expect(page.get_by_label("Time zone for daily snapshots")).to_be_visible()
     shot(page, "10_keys_rules")
+
+    # Step 4c: privacy and access
+    page.get_by_role("button", name="Next").click()
+    expect(page.get_by_role("heading", name="4c. Privacy and access")).to_be_visible()
+    expect(page.get_by_role("heading", name=re.compile(r"\d+ column\(s\) may hold"))).to_be_visible()
+    shot(page, "11b_privacy")
 
     # Step 5: sample test
     page.get_by_role("button", name="Next").click()
@@ -299,7 +305,39 @@ with sync_playwright() as p:
     expect(mine.get_by_text("2 failing")).to_be_visible()   # 213.9 and 250.1 miles
     shot(page, "13_data_quality")
 
-    # Step 7: output
+    # Step 6b: metrics and questions
+    page.get_by_role("button", name="Next").click()
+    page.get_by_role("button", name=re.compile("^Add suggestions")).click()
+    expect(page.get_by_test_id("metric").first).to_be_visible()
+    page.get_by_label("New question").fill("How many orders per customer?")
+    page.get_by_role("button", name="Add question").click()
+    ask = page.get_by_test_id("question").first
+    expect(ask.get_by_text("Ready")).to_be_visible(timeout=15000)
+    ask.get_by_role("button", name="Try it on sample rows").click()
+    expect(ask.get_by_role("table")).to_be_visible(timeout=20000)
+    shot(page, "13c_metrics")
+
+    # Step 6c: data contracts
+    page.get_by_role("button", name="Next").click()
+    expect(page.get_by_role("button", name="Skip to Output")).to_be_visible()
+    page.get_by_role("switch").check()
+    orders = page.locator("details.contract-table", has_text="Orders").first
+    expect(orders).to_be_visible(timeout=15000)
+    orders.locator("summary").click()
+    expect(orders.get_by_role("listitem").first).to_contain_text("has at least 1 row")
+    orders.get_by_label(re.compile("^Column with a fixed list")).select_option("StatusCd")
+    orders.get_by_label(re.compile("^Allowed values of")).fill("a, b")
+    orders.get_by_label(re.compile("^Allowed values of")).press("Tab")
+    expect(orders.get_by_text(re.compile(r"is one of: a, b \(\d+ broken\)"))).to_be_visible(timeout=15000)
+    orders.get_by_role("button", name=re.compile("^Remove the list for")).click()
+    page.get_by_label("Who owns the warehouse").fill("Data team")
+    page.get_by_role("button", name="Publish version 1.0.0").click()
+    expect(page.get_by_text("Nothing changed since")).to_be_visible(timeout=15000)
+    page.get_by_role("group", name="Promised tables").get_by_role("button").first.click()
+    expect(page.get_by_role("heading", name="Version 2.0.0")).to_be_visible(timeout=15000)
+    shot(page, "13d_contracts")
+    page.get_by_role("group", name="Promised tables").get_by_role("button").first.click()
+    expect(page.get_by_role("heading", name="Version 1.0.0")).to_be_visible(timeout=15000)
     page.get_by_role("button", name="Next").click()
     expect(page.get_by_role("heading", name="7. Output")).to_be_visible()
     expect(page.get_by_role("option", name="docs/design.md")).to_be_visible(timeout=30000)
@@ -323,6 +361,8 @@ with sync_playwright() as p:
     saved = json.loads(Path(dl.value.path()).read_text())
     assert saved["format"] == "dw-wizard-project" and saved["target"] == "fabric"
     assert len(saved["rules"]) == 2 and "samples" not in saved
+    assert saved["contracts"]["published"]["version"] == "1.0.0"
+    assert any(n.endswith("contracts/warehouse.odcs.yaml") for n in names), names
 
     # Autosave: a reload keeps the work
     page.reload()

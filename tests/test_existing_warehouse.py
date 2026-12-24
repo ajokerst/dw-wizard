@@ -221,10 +221,11 @@ def test_pipeline_shape(target, on):
                 used = set(re.findall(r"@dataset\(\)\.(\w+)", v))
                 assert used == set(ds.get("parameters", {}))
     names = {a["name"] for a in acts}
-    assert ({"Archive file", "Set aside file", "Stop on bad file", "Any files"} <= names) is on
+    assert len(names) == len(acts)          # ADF: unique in the whole pipeline, loops included
+    assert ({"Archive text file", "Set aside text file", "Stop on bad text file", "Any text files"} <= names) is on
     assert ("Tell the team" in names) is on and ("dw_run_id" in text) is on
     if on:
-        bronze = next(a for a in acts if a["name"] == "Copy file to bronze")
+        bronze = next(a for a in acts if a["name"] == "Copy text file to bronze")
         assert "modifiedDatetimeEnd" in json.dumps(bronze)
         items = next(a for a in acts if a["name"] == "Land text files")["typeProperties"]["items"]
         rows = json.loads(re.search(r"@json\('(.*)'\)", items["value"]).group(1))

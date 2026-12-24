@@ -125,7 +125,7 @@ def external_table_files(d: Design, p: Project, header) -> dict[str, str]:
 
 
 # ---------------------------------------------------------------- missing rows
-ENGINES = ("sqlserver", "fabric", "postgres", "duckdb")
+ENGINES = ("sqlserver", "fabric", "postgres", "duckdb", "oracle", "mysql", "mariadb", "snowflake")
 
 
 def _doc(text: str) -> str:
@@ -158,6 +158,15 @@ def missing_rows_script(d: Design, p: Project) -> str | None:
                          for n, v in names.items())
     how = {"tsql": "sqlserver", "fabric": "sqlserver", "spark": "sqlserver",
            "duckdb": "duckdb"}[d.target]
+    kinds = {v["kind"] for v in sources.values()}
+    more = ""
+    if kinds & {"oracle", "mysql", "mariadb", "snowflake"}:
+        more = ("\nOracle, MySQL, MariaDB and Snowflake take the connection as JSON, for example\n"
+                '  Oracle     {"user": "...", "password": "...", "dsn": "host:1521/service"}\n'
+                '  MySQL      {"host": "...", "user": "...", "password": "...", "database": "..."}\n'
+                '  Snowflake  {"account": "...", "user": "...", "password": "...",\n'
+                '              "database": "...", "warehouse": "..."}\n'
+                "Needs: pip install oracledb / pymysql / snowflake-connector-python\n")
     return f'''"""Find rows that are in a source but never reached the warehouse.
 
 Reads key columns only, from both sides, and changes nothing. For each source table it
@@ -171,7 +180,7 @@ command history:
 Connection values: an ODBC string for SQL Server and Fabric
 (Driver={{ODBC Driver 18 for SQL Server}};Server=...;Database=...;Authentication=
 ActiveDirectoryInteractive;Encrypt=yes;), a psycopg string for Postgres, a file for DuckDB.
-
+{more}
 Run: python checks/find_missing_rows.py [table ...]
 Writes missing_rows.xlsx, or a CSV per table when openpyxl is not installed.
 Needs: pip install pyodbc openpyxl   (psycopg for Postgres, duckdb for DuckDB)
@@ -181,6 +190,7 @@ Rows added to the source since the last load show up as missing too: run it righ
 import csv
 import datetime
 import decimal
+import json
 import os
 import sys
 
@@ -203,12 +213,28 @@ def connect(kind, variable):
     if kind == "duckdb":
         import duckdb
         return duckdb.connect(text, read_only=True)
+    if kind in ("oracle", "mysql", "mariadb", "snowflake"):
+        options = json.loads(text)
+        if kind == "snowflake":
+            import snowflake.connector
+            return snowflake.connector.connect(**options)
+        if kind == "oracle":
+            import oracledb
+            con = oracledb.connect(**options)
+            con.cursor().execute("SET TRANSACTION READ ONLY")
+            return con
+        import pymysql
+        con = pymysql.connect(charset="utf8mb4", **options)
+        con.cursor().execute("SET SESSION TRANSACTION READ ONLY")
+        return con
     import pyodbc
     return pyodbc.connect(text + (";" if not text.endswith(";") else "")
                           + "ApplicationIntent=ReadOnly;", readonly=True, timeout=30)
 
 
 def quoted(kind, name):
+    if kind in ("mysql", "mariadb"):
+        return "`" + name.replace("`", "``") + "`"
     return "[" + name.replace("]", "]]") + "]" if kind in ("sqlserver", "fabric") else \\
         '"' + name.replace('"', '""') + '"'
 

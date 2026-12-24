@@ -7,6 +7,7 @@ the chosen framework, the project file, and a README with run order.
 from __future__ import annotations
 
 import csv
+import dataclasses
 import datetime as dt
 import io
 import json
@@ -14,19 +15,22 @@ import re
 import zipfile
 from typing import Optional
 
-from . import dq
+from . import (contracts, dq, metrics, ops, powerbi, rest_pipeline, rowcounts, security, spark_run,
+               table_loader)
 from .config import date_years, settings
-from .design import Design, GTable, build_design, render_type, unknown_literal
+from .design import Design, GTable, STable, build_design, render_type, unknown_literal
 from .extras import external_table_files, missing_rows_script
 from .lineage import lineage_html
 from .naming import DEFAULT_ABBREVIATIONS, STANDARDS
 from .options import OUTPUTS, TARGETS
-from .pipelines import placeholders, service_files
+from .pipelines import PIPELINE, database_copies, service_files
 from .project import Project
 from .sqlgen import (DATE_COLUMNS, changed, create_view, describe_rule, dim_date_load,
-                     dim_date_select, fact_select, finalize, gold_ddl, gold_loads, bronze_ddl,
+                     dim_date_select, fact_select, finalize, gold_ddl, gold_loads,
+                     bronze_cleanup, bronze_ddl,
                      history_columns, junk_source, current_view_sql, _profile_rows,
-                     fact_changed, gone_rows_where, q, qtable, qtarget, schema_ddl, silver_select)
+                     fact_changed, gone_rows_where, q, qtable, qtarget, schema_ddl, silver_select,
+                     deleted_column, fact_delete_filtered, member_gone, not_unknown, shared_views)
 
 TARGET_DB = {
     "tsql": "the SQL Server / Azure SQL database that will hold the warehouse",
@@ -94,6 +98,10 @@ def data_dictionary(d: Design, p: Project) -> str:
             for col, _ in lk.pairs or [(lk.silver_col, lk.dim_nk)]:
                 used.setdefault((lk.src_silver or g.silver, col), []).append(
                     f"{g.name}.{lk.key_col}")
+    for s in d.shared:
+        for m in s.members:
+            for n, col in m.picks.items():
+                used.setdefault((m.view, col), []).extend(used.get((s.name, n), []))
     types = {(f"{t.source}.{t.schema_name}.{t.name}".lower(), c.name): c.data_type
              for t in p.schema_.tables for c in t.columns}
     buf = io.StringIO()
@@ -127,6 +135,9 @@ def sql_files(d: Design, p: Project, report=None) -> dict[str, str]:
         sql, _ = silver_select(s, p.rules)
         views.append(f"-- silver.{s.name}  <-  {s.source}.{s.schema_name}.{s.table}\n"
                      + create_view("silver", s.name, sql, t))
+    for s, sql in shared_views(d):
+        views.append(f"-- silver.{s.name}  <-  one row per {s.name} across {s.source}\n"
+                     + create_view("silver", s.name, sql, t))
     files["sql/02_silver_views.sql"] = _hdr(t, "Silver views: standard names and business rules.") \
         + "\n" + sep.join(views) + "\n"
     files["sql/03_gold_tables.sql"] = _hdr(t, "Gold tables: dimensions, facts, bridges.") + "\n" + \
@@ -155,10 +166,11 @@ def sql_files(d: Design, p: Project, report=None) -> dict[str, str]:
                 inner = "BEGIN TRANSACTION;\n\n" + inner + "\n\nCOMMIT TRANSACTION;"
             procs.append(f"CREATE OR ALTER PROCEDURE {qtable('gold', name, t)}\nAS\nBEGIN\n"
                          f"    SET NOCOUNT ON;\n\n{_indent(inner)}\nEND;")
-        calls = "\n".join(f"    EXEC {qtable('gold', n, t)};" for n in names)
-        procs.append(f"CREATE OR ALTER PROCEDURE {qtable('gold', 'load_all', t)}\nAS\nBEGIN\n"
-                     f"    SET NOCOUNT ON;\n    -- dimensions first, then facts and bridges\n"
-                     f"{calls}\nEND;")
+        procs += [sql for _, sql in ops.reload_procedures(d)]
+        procs = [security.guard(p, t, x) for x in procs] + \
+            [security.guard(p, t, ops.load_all(d, names, contracts.load_steps(d, p),
+                                            rowcounts.insert(d, p, "@run_id")),
+                            load_all=True)]
         files["sql/05_load_procedures.sql"] = _hdr(
             t, "Load procedures: one per gold table, plus gold.load_all.") + "\n" + \
             sep.join(procs) + "\n"
@@ -176,7 +188,47 @@ def sql_files(d: Design, p: Project, report=None) -> dict[str, str]:
         files["sql/07_indexes.sql"] = _hdr(
             t, "Access path indexes on gold tables (nonclustered). Safe to re-run.") + "\n" + \
             sep.join(index_statements(d)) + "\n"
+    files.update(clean_up_files(d, p))
+    if p.contracts.on and ops.on(t) and (found := contracts.sql_script(d, p)):
+        files[contracts.SCRIPT] = _hdr(t, "Source contracts: what each source promised. "
+                                          "gold.load_all checks them first.") + "\n" + found + "\n"
+    if ops.on(t):
+        schema = (f"IF SCHEMA_ID(N'ops') IS NULL EXEC(N'CREATE SCHEMA {qtarget('ops', t)}');"
+                  if t in ("tsql", "fabric") else f"CREATE SCHEMA IF NOT EXISTS {qtarget('ops', t)};")
+        files[ops.LOG_SCRIPT] = _hdr(t, "ops: a log of every load and every deployed script.") \
+            + "\n" + schema + sep + ops.log_script(d, p.contracts.on) + "\n"
     return files
+
+
+CLEAN_UP = "sql/09_bronze_clean_up.sql"
+
+
+def clean_up_statements(d: Design, p: Project) -> list[tuple[STable, list[str]]]:
+    days = p.output.bronze_keep_days
+    if days is None:
+        return []
+    return [(s, got) for s in d.silver if (got := bronze_cleanup(d, s, p.rules, days))]
+
+
+def clean_up_files(d: Design, p: Project) -> dict[str, str]:
+    t = d.target
+    found = clean_up_statements(d, p)
+    if not found:
+        return {}
+    parts = [f"-- bronze.{s.bronze_name}\n" + "\n\n".join(f"{x};" for x in got)
+             for s, got in found]
+    body = "\n\n".join(parts)
+    if t in ("tsql", "fabric"):
+        head = "    SET NOCOUNT ON;\n" + ("    SET XACT_ABORT ON;\n" if t == "tsql" else "")
+        body = (f"CREATE OR ALTER PROCEDURE {qtable('bronze', 'clean_up', t)}\nAS\nBEGIN\n"
+                f"{head}\n{_indent(body)}\nEND;")
+    return {CLEAN_UP: (
+        f"-- Remove copies of bronze rows that a newer copy replaced more than "
+        f"{p.output.bronze_keep_days} day(s) ago.\n"
+        f"-- The newest copy of every row stays. This deletes data.\n"
+        f"-- Run in: {TARGET_DB[t]}.\n"
+        f"-- Run after a good load, never while bronze is loading.\n"
+        f"-- Generated by DW Wizard on {dt.date.today().isoformat()}.\n\n{body}\n")}
 
 
 def index_statements(d: Design) -> list[str]:
@@ -206,6 +258,9 @@ def index_statements(d: Design) -> list[str]:
                 add(g.name, [lk.key_col], "fk")
             for _, key in g.date_keys:
                 add(g.name, [key], "date")
+            if g.window_days:       # seek the rows to compare and the newest loaded date
+                add(g.name, g.grain, "grain")
+                add(g.name, g.window_dates[:1], "window")
     return out
 
 
@@ -215,7 +270,11 @@ def dq_files(d: Design, p: Project, checks, framework: str) -> dict[str, str]:
     if framework == "sql_checks":
         return {"dq/dq_checks.sql": _hdr(t, "Data quality checks: each query returns check_id, "
                                             "severity and the number of failing rows. 0 = pass.")
-                + "\n" + dq.render_sql_checks(checks, d, t)}
+                + "\n" + dq.render_sql_checks(checks, d, t),
+                **({"dq/dq_gate.sql": _hdr(t, "The same checks in one batch that fails (THROW) "
+                                              "when an error check finds failing rows.")
+                    + "\n" + dq.render_sql_gate(checks, d, t)}
+                   if t in ("tsql", "fabric") else {})}
     if framework == "great_expectations":
         return {"dq/gx/build_suites.py": dq.render_gx(checks, d, t),
                 "dq/gx/requirements.txt": "great_expectations>=1.0,<2\n"}
@@ -451,6 +510,88 @@ def dbt_dim_sql(d: Design, g: GTable) -> tuple[str, Optional[dict]]:
     return body, snap
 
 
+def _depends_on(sql: str) -> str:
+    """Hints for refs dbt cannot see while parsing: inside an if block or a hook."""
+    refs = dict.fromkeys(re.findall(r"\{\{ (?:ref|source)\(.*?\) \}\}", sql))
+    return "".join(f"-- depends_on: {r}\n" for r in refs)
+
+
+def dbt_deleted_dim(d: Design, g: GTable, body: str, t: str) -> str:
+    """A dimension model with is_deleted. It stays a table, and reads its own last build for
+    what the sources no longer say: the flag during a failed extract, and (Type 1, which has
+    no snapshot behind it) the rows of members that left."""
+    col = deleted_column(g)
+    nk = g.natural_key
+    names = [c.name for c in g.columns if c.role != "deleted"]
+    this, silver = _dbt_table("this", ""), _dbt_table("silver", g.silver)
+    yes, no = "__CAST(1, 'boolean')", "__CAST(0, 'boolean')"
+
+    def match(a: str, b: str) -> str:
+        return " AND ".join(f'"{a}".{q(k)} = "{b}".{q(k)}' for k in nk)
+
+    def case(alias: str, last: str, present: bool) -> str:
+        whens = []
+        unknown = not_unknown(d, g, alias)
+        if unknown:
+            whens.append(f"WHEN {unknown[4:]} THEN {no}")
+        gone = member_gone(d, g, alias, table=_dbt_table)
+        if gone:
+            whens.append(f"WHEN {' OR '.join(gone)} THEN {yes}")
+        if present:
+            whens.append(f'WHEN EXISTS (SELECT 1 FROM {silver} AS "x" WHERE '
+                         f'{match("x", alias)}) THEN {no}')
+        if not whens:
+            return f"{last} AS {q(col)}"
+        return f"CASE {' '.join(whens)} ELSE {last} END AS {q(col)}"
+
+    def rows(had: bool) -> str:
+        sel = ", ".join(f'"n".{q(c)}' for c in names)
+        join, flag = "", case("n", no, False)
+        if had:
+            keys = ", ".join(q(k) for k in nk)
+            join = (f' LEFT JOIN (SELECT {keys}, MAX(CASE WHEN {q(col)} = TRUE THEN 1 ELSE 0 '
+                    f'END) AS "dw_was" FROM {this} GROUP BY {keys}) AS "p" ON {match("p", "n")}')
+            flag = case("n", '__CAST(COALESCE("p"."dw_was", 0), \'boolean\')', True)
+        return _dbt_sql(f'SELECT {sel}, {flag} FROM ({body}) AS "n"{join}', t)
+
+    text = ("{% set old = load_relation(this) %}\n"
+            "{% set have = adapter.get_columns_in_relation(old) | map(attribute='name') | "
+            "map('lower') | list if old else [] %}\n"
+            f"{{% if '{col}' in have %}}\n{rows(True)}\n{{% else %}}\n{rows(False)}\n"
+            "{% endif %}\n")
+    if g.scd_type != 1:         # snapshots keep the members that left
+        return _depends_on(text) + text
+
+    def kept(had: bool) -> str:
+        sel = ", ".join(f'"o".{q(f"dw_col_{i}")}' for i in range(len(names)))
+        last = f'COALESCE("o".{q(col)}, {no})' if had else no
+        where = [f'NOT EXISTS (SELECT 1 FROM {silver} AS "x" WHERE {match("x", "o")})',
+                 not_unknown(d, g, "o")]
+        sql = _dbt_sql(f'SELECT {sel}, {case("o", last, False)} FROM {this} AS "o" WHERE '
+                       f"{' AND '.join(w for w in where if w)}", t)
+
+        def column(m: re.Match) -> str:     # a column added since the last build reads NULL
+            name = names[int(m.group(1))]
+            return (f"{{% if '{name.lower()}' in have %}}{qtarget('o', t)}."
+                    f"{qtarget(name, t)}{{% else %}}NULL{{% endif %}} AS {qtarget(name, t)}")
+        return re.sub(r"""[\["`]o[\]"`]\.[\["`]dw_col_(\d+)[\]"`]""", column, sql)
+    text += ("{% if old %}\nUNION ALL\n"
+             f"{{% if '{col}' in have %}}\n{kept(True)}\n{{% else %}}\n{kept(False)}\n"
+             "{% endif %}\n{% endif %}\n")
+    return _depends_on(text) + text
+
+
+def dbt_drop_filtered(d: Design, g: GTable, t: str) -> str:
+    """post_hook that removes the rows a filter rule now drops (incremental models keep them)."""
+    stmts = fact_delete_filtered(d, g, table=_dbt_table, target=_dbt_table("this", ""))
+    if not stmts:
+        return ""
+    sql = _dbt_sql(stmts[0].sql, t) + (";" if t in ("tsql", "fabric") else "")
+    return (_depends_on(sql) +
+            "{% set drop_filtered %}{% raw %}\n" + sql + "\n{% endraw %}{% endset %}\n"
+            "{{ config(post_hook=drop_filtered) }}\n")
+
+
 def dbt_fact_changes(d: Design, g: GTable) -> str:
     """Rows an incremental dbt run must write: new ones, changed ones, and gone ones."""
     this = _dbt_table("this", "")
@@ -584,10 +725,16 @@ sources:
             f"{{{{ config(alias='{s.name}') }}}}\n"
             + _no_jinja(f"-- {s.source}.{s.schema_name}.{s.table}\n")
             + _dbt_sql(sql, t) + "\n")
+    for s, sql in shared_views(d, _dbt_table):
+        f[f"{root}/models/silver/silver_{s.name}.sql"] = (
+            f"{{{{ config(alias='{s.name}') }}}}\n-- one row per {s.name} across {s.source}\n"
+            + _dbt_sql(sql, t) + "\n")
     snaps = []
     for g in d.gold:
         if g.is_dim:
-            sql, snap = dbt_dim_sql(d, g)
+            flagged = deleted_column(g)
+            sql, snap = dbt_dim_sql(d, dataclasses.replace(
+                g, columns=[c for c in g.columns if c.role != "deleted"]) if flagged else g)
             if snap:
                 snaps.append(snap)
             if g.junk_cols:
@@ -602,7 +749,8 @@ sources:
                     "{% endif %}\n")
             else:
                 f[f"{root}/models/gold/{g.name}.sql"] = \
-                    f"-- Type {g.scd_label or g.scd_type} dimension\n" + _dbt_sql(sql, t) + "\n"
+                    f"-- Type {g.scd_label or g.scd_type} dimension\n" + \
+                    (dbt_deleted_dim(d, g, sql, t) if flagged else _dbt_sql(sql, t) + "\n")
             if g.durable_key:
                 f[f"{root}/models/gold/{g.name}_current.sql"] = (
                     "{{ config(materialized='view') }}\n-- Type 7: today's row per durable key\n"
@@ -624,6 +772,7 @@ sources:
                 # and (full-copy sources) rows gone from the source drop to zero.
                 body = ("{% if is_incremental() %}\n" + _dbt_sql(dbt_fact_changes(d, g), t) +
                         "\n{% else %}\n" + body + "\n{% endif %}")
+                cfg += dbt_drop_filtered(d, g, t)
             f[f"{root}/models/gold/{g.name}.sql"] = cfg + body + "\n"
     if d.date_dim:
         dy0, dy1 = report_date_years(report)
@@ -656,6 +805,9 @@ sources:
     for s in d.silver:
         models.append((f"silver_{s.name}", f"Silver: {s.source}.{s.schema_name}.{s.table}",
                        [c.name for c in s.columns]))
+    for s in d.shared:
+        models.append((f"silver_{s.name}", f"Silver: one row per {s.name} across {s.source}",
+                       [c.name for c in s.columns]))
     for g in d.gold:
         models.append((g.name, f"Gold {g.kind}" + (f", SCD Type {g.scd_label or g.scd_type}" if g.is_dim else ""),
                        [c.name for c in g.columns]))
@@ -680,7 +832,7 @@ sources:
         check = next(c for c in checks if f"{c.id}.sql" == fname)
         sev = "{{ config(severity='warn') }}\n" if check.severity == "warn" else ""
         swapped = sql
-        for s in d.silver:
+        for s in d.views:
             swapped = swapped.replace(f'"silver".{q(s.name)}', _dbt_table("silver", s.name))
         for g in d.gold:
             swapped = swapped.replace(f'"gold".{q(g.name)}', _dbt_table("gold", g.name))
@@ -689,6 +841,10 @@ sources:
                                       _dbt_table("bronze", s.bronze_name))
         swapped = swapped.replace('"gold"."dim_date"', _dbt_table("gold", "dim_date"))
         f[f"{root}/tests/{fname}"] = f"-- {dq.describe(check)}\n{sev}" + _dbt_sql(swapped, t) + "\n"
+    for fname, (severity, sql) in contracts.dbt_tests(d, p, _dbt_table).items():
+        f[f"{root}/tests/{fname}"] = (
+            "-- Source contract: one row per broken promise. `dbt build` runs it before the models.\n"
+            f"{{{{ config(severity='{severity}') }}}}\n" + _dbt_sql(sql, t) + "\n")
     return f
 
 
@@ -712,46 +868,23 @@ def pipeline_files(d: Design, p: Project, checks, framework: str, report=None) -
     t = d.target
     files: dict[str, str] = {}
     if t == "duckdb":
-        steps = ["sql/00_schemas.sql", "sql/01_bronze_tables.sql", "sql/02_silver_views.sql",
-                 "sql/03_gold_tables.sql"] + (["sql/04_dim_date.sql"] if d.date_dim else []) + \
-            ["sql/05_load_gold.sql"]
-        files["pipeline/run_pipeline.py"] = f'''"""Run the warehouse load end to end on DuckDB.
-
-Usage: python pipeline/run_pipeline.py path/to/warehouse.duckdb
-Load your source extracts into the bronze tables first (for example with
-COPY bronze.<table> FROM 'file.csv'), or add that step below.
-"""
-import pathlib
-import sys
-
-import duckdb
-
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-STEPS = {json.dumps(steps, indent=4)}
-
-con = duckdb.connect(sys.argv[1] if len(sys.argv) > 1 else "warehouse.duckdb")
-for step in STEPS:
-    print("running", step)
-    con.execute((ROOT / step).read_text())
-checks = ROOT / "dq" / "dq_checks.sql"
-if checks.exists():
-    failed = 0
-    for stmt in duckdb.extract_statements(checks.read_text()):
-        check_id, severity, failures = con.execute(stmt).fetchone()
-        if failures:
-            failed += severity == "error"
-            print(f"{{severity.upper()}} {{check_id}}: {{failures}} failing row(s)")
-    sys.exit(1 if failed else 0)
-'''
-        return files
+        return files            # no pipeline service: warehouse.py load does it all
 
     if t == "spark":
         files["pipeline/notebooks/nb_load_gold.ipynb"] = _notebook(d, p, report)
     sql = framework == "sql_checks"
     if sql and t == "spark":
-        files["pipeline/notebooks/nb_run_checks.ipynb"] = _checks_notebook(d, checks, t)
-    files.update(service_files(d, p, dq.render_sql_checks(checks, d, t) if sql and t != "spark"
-                               else None, sql and t == "spark"))
+        files["pipeline/notebooks/nb_run_checks.ipynb"] = _checks_notebook(
+            d, checks, t, p.output.stop_on_failed_checks)
+    cleaned = clean_up_statements(d, p)
+    if cleaned and t == "spark":
+        files["pipeline/notebooks/nb_bronze_clean_up.ipynb"] = _nb(
+            [_cell("# Remove old copies from bronze (generated by DW Wizard)\n", "markdown")]
+            + [_cell(f'# bronze.{s.bronze_name}\nspark.sql({spark_run.py_sql(x)})')
+               for s, got in cleaned for x in got])
+    render = dq.render_sql_gate if p.output.stop_on_failed_checks else dq.render_sql_checks
+    files.update(service_files(d, p, render(checks, d, t) if sql and t != "spark" else None,
+                               sql and t == "spark", bool(cleaned)))
     return files
 
 
@@ -769,32 +902,20 @@ def _cell(text: str, kind: str = "code") -> dict:
             "source": [text]}
 
 
-def _py_sql(sql: str) -> str:
-    """SQL as a Python string literal that Spark receives unchanged. A plain triple-quoted
-    string would eat backslashes (the hash key escaping) and end early on three quotes."""
-    if '"""' in sql:
-        return repr(sql)
-    return f'r"""\n{sql}\n"""'
+def before_gold(d: Design, p: Project) -> list[dict]:
+    """Notebook cells that run after the tables are ready and before the first gold step. Use
+    guard("name", function) in a cell, so a failure is logged and alerted."""
+    cell = contracts.spark_cell(d, p)
+    return [_cell(cell)] if cell else []
 
 
 def _notebook(d: Design, p: Project, report=None) -> str:
-    cells = [_cell("# Load gold (generated by DW Wizard)\n", "markdown"),
-             _cell("Attach the lakehouse that holds the bronze, silver and gold schemas.",
-                   "markdown")]
-    if d.date_dim:
-        dy0, dy1 = report_date_years(report)
-        sql = dim_date_load("spark", dy0, dy1)
-        cells.append(_cell(f"# gold.dim_date ({dy0} to {dy1})\n"
-                           f"spark.sql({_py_sql(sql)})"))
-    for g, stmts in gold_loads(d):
-        for s in stmts:
-            sql = finalize(s.sql, "spark")
-            cells.append(_cell(f"# {s.label}\nspark.sql({_py_sql(sql)})"))
-    return _nb(cells)
+    return _nb(spark_run.cells(d, p, report_date_years(report), before_gold(d, p), _cell))
 
 
-def _checks_notebook(d: Design, checks, target: str) -> str:
-    """Spark notebook that runs the enabled SQL checks and raises on error-severity failures."""
+def _checks_notebook(d: Design, checks, target: str, stop: bool = True) -> str:
+    """Spark notebook that runs the enabled SQL checks and raises on error-severity failures
+    (unless `stop` is off)."""
     cells = [_cell("# Data quality checks (generated by DW Wizard)\n", "markdown"),
              _cell("issues = []\n")]
     for c in checks:
@@ -812,6 +933,8 @@ def _checks_notebook(d: Design, checks, target: str) -> str:
                + ("    issues.append((\"%s\", _fail))\n" % c.id if c.severity == "error" else ""))
         cells.append(_cell(src))
     cells.append(_cell('if issues:\n'
+                       '    print("Error-level checks failed:", issues)\n' if not stop else
+                       'if issues:\n'
                        '    raise Exception(f"{len(issues)} error-level data quality check(s) '
                        'failed: {issues}")\n'
                        'print("All error-level data quality checks passed")\n'))
@@ -895,9 +1018,20 @@ def design_doc(d: Design, p: Project, checks, report=None, framework: str = "") 
     out += ["## Sources", "", _md_table(
         ["Source table", "Bronze", "Silver", "Gold"],
         [[f"{s.source}.{s.schema_name}.{s.table}", f"bronze.{s.bronze_name}", f"silver.{s.name}",
-          ", ".join(g.name for g in d.gold if g.silver == s.name or
+          ", ".join(g.name for g in d.gold if g.silver in {s.name} | {
+              x.name for x in d.shared if any(m.view == s.name for m in x.members)} or
                     any(j.silver == s.name for j in g.joins)) or "(silver only)"]
          for s in d.silver]), ""]
+    if d.shared:
+        out += ["## One thing, many sources", "",
+                "These dimensions join tables from more than one source. A record is recognized by "
+                "its match ID. Each value comes from the first source that has one. A record with "
+                "an empty match column keeps its own row, so nothing is joined by accident.", "",
+                _md_table(["Silver view", "Joins, first one wins", "Matched on"], [
+                    [f"silver.{s.name}", ", ".join(f"silver.{m.view}" for m in s.members),
+                     "; ".join(f"{m.view}: " + " and ".join(next(
+                         c.match.parts for c in d.view(m.view).columns if c.match))
+                         for m in s.members)] for s in d.shared]), ""]
 
     casts = [[s.name, b, str(next(t for n, t, _ in s.bronze_columns if n == b)), str(ct)]
              for s in d.silver for b, ct in s.casts.items()]
@@ -910,8 +1044,8 @@ def design_doc(d: Design, p: Project, checks, report=None, framework: str = "") 
     # data dictionary
     out += ["## Data dictionary", ""]
     for g in d.gold:
-        s = next(x for x in d.silver if x.name == g.silver)
-        views = {"s": s} | {j.alias: next(x for x in d.silver if x.name == j.silver)
+        s = d.view(g.silver)
+        views = {"s": s} | {j.alias: d.view(j.silver)
                             for j in g.joins}
 
         def _lineage(c, views=views):
@@ -922,6 +1056,10 @@ def design_doc(d: Design, p: Project, checks, report=None, framework: str = "") 
             else:
                 alias, col = c.src, c.silver
             v = views.get(alias)
+            if v and v.members:
+                got = [f"{m.view}.{m.picks[col]}" for m in v.members if col in m.picks]
+                return "match ID" if col == v.natural_key[0] else \
+                    ("first of " if len(got) > 1 else "") + ", ".join(got)
             bronze = next((x.bronze for x in v.columns if x.name == col), None) if v else None
             where = "" if alias == "s" else f"{v.table}." if v else ""
             return f"{where}{bronze}" if bronze else ("rule" if col else "")
@@ -977,15 +1115,26 @@ def design_doc(d: Design, p: Project, checks, report=None, framework: str = "") 
             "- Silver keeps one row per key: the newest by its last-changed column where there "
             "is one, else the highest remaining values (always the same row for the same data).",
             "- Facts follow their source: every load compares loaded rows with silver and updates "
-            "the ones that changed, unless a fact is marked append-only.",
+            "the ones that changed, unless a fact is marked append-only." +
+            (" Some facts only compare recent rows (see Design notes)."
+             if any(g.window_days for g in d.gold) else ""),
             *[f"- Source {src}: " + ("each load is a full copy (empty the bronze tables, then "
               "refill them). Rows missing from a copy count as deleted."
               if p.extracts.get(src) == "full" else "each load adds or merges new and changed "
               "rows into bronze, which must keep the older rows. Missing rows are not deletions.")
               for src in sorted({x.source for x in d.silver})],
+            *(["- Pipeline database copies of changes-only sources take only newer rows where a "
+               "table has a key and a last-changed column, else the whole table. Deleted rows "
+               "are not seen. The README lists each table."]
+              if p.output.output == "pipeline" and t != "duckdb" and database_copies(d, p)
+              else []),
+            *([f"- Bronze clean-up removes replaced copies older than "
+               f"{p.output.bronze_keep_days} day(s). The newest copy of every row stays."]
+              if clean_up_statements(d, p) else []),
             "- Bronze columns are all nullable so a bad batch still lands and can be inspected.",
             "- Not tested against a live SQL Server, Azure SQL or Fabric instance; the DuckDB "
             "version of every load statement ran in the sample test.", ""]
+    out += metrics.doc_sections(d, p)
     if d.notes:
         out += ["## Design notes", "", "\n".join(f"- {n}" for n in d.notes), ""]
     if d.warnings:
@@ -994,12 +1143,94 @@ def design_doc(d: Design, p: Project, checks, report=None, framework: str = "") 
 
 
 # ---------------------------------------------------------------- README + zip
+def pipeline_readme(t: str) -> list[str]:
+    """How the pipeline gets the values of one environment."""
+    lines = ["", "## The pipeline", "",
+             "The pipeline files hold no server, ID or address. Those live in one file per "
+             "environment, `settings/<env>.toml`. Do not edit anything in `pipeline/` or "
+             "`build/`: change the settings and run the command again.", "",
+             "1. `python warehouse.py setup --env dev` (or copy `settings/example.toml` to "
+             "`settings/dev.toml` and fill it in).",
+             "2. `python warehouse.py pipeline --env dev`. It lists any value still missing.",
+             "3. Do what it prints next.", ""]
+    if t == "tsql":
+        lines += ["It writes `build/<env>/adf/`: `template.json` (the same for every environment), "
+                  "`parameters.json` (that environment's values) and `factory/` (for a factory "
+                  "connected to Git). Before the first run in each environment:", "",
+                  "- The data factory exists. Its managed identity can read secrets (Key Vault "
+                  "Secrets User) and is a member of the `dw_loader` role, or owns the database.",
+                  "- The Key Vault holds the secrets named in the settings file.",
+                  "- Stop a started trigger before you deploy again."]
+    else:
+        lines += ["It writes `build/<env>/fabric/`, ready for that environment's workspace. "
+                  "Passwords live in the Fabric connections, never in these files.", "",
+                  "Do you move items between workspaces with a deployment pipeline? Then add "
+                  "`--library`: it writes `build/fabric/`, the same files for every workspace, "
+                  "with the values in the variable library `vl_warehouse`. In test and prod, open "
+                  "that library once and make the environment's value set active: until then the "
+                  "dev values are used. This option has not been tried on a real workspace yet."]
+        if t == "spark":
+            lines += ["", "Import the notebooks in `pipeline/notebooks/` into each workspace and "
+                          "put their IDs in the settings file."]
+    return lines
+
+
 def readme(d: Design, p: Project, files: dict[str, str]) -> str:
     t = d.target
     out = p.output.output
     lines = [f"# {p.name or 'Warehouse'}", "",
              f"Generated by DW Wizard. Target: {TARGETS[t]}. Output: {OUTPUTS[out]}.", "",
-             "Read `docs/design.md` first.", "", "## Run order", ""]
+             "Read `docs/design.md` first.", ""]
+    tool = "warehouse.py" in files
+    if tool:
+        needs = " ".join(["duckdb" if t == "duckdb" else "pyodbc", *sorted(
+            {{"postgres": '"psycopg[binary]"', "oracle": "oracledb", "mysql": "pymysql",
+              "mariadb": "pymysql", "snowflake": "snowflake-connector-python",
+              "sqlserver": "pyodbc" if t == "duckdb" else "", "duckdb": "duckdb"
+              if t != "duckdb" else ""}.get(x["engine"], "openpyxl" if any(
+                  f.lower().endswith(("xlsx", "xlsm")) for f in x["files"]) else "")
+             for x in table_loader.sources(d, p)} - {""})])
+        copies = [x["name"] for x in table_loader.sources(d, p)]
+        hand = table_loader.by_hand(d, p)
+        lines += ["## Quick start", "",
+                  "You need Python 3.11 or later. Open a terminal in this folder.", "",
+                  "```", f"pip install {needs}" + (" dbt-core" if out == "dbt" else ""),
+                  "python warehouse.py setup  --env dev",
+                  "python warehouse.py check  --env dev",
+                  "python warehouse.py deploy --env dev",
+                  "python warehouse.py load   --env dev", "```", "",
+                  "1. `setup` asks for the server and who gets the alerts. Passwords are never "
+                  "saved.",
+                  "2. `check` shows what would change, and changes nothing.",
+                  "3. `deploy` creates the warehouse, or upgrades it and keeps the data.",
+                  "4. `load` " + (f"copies your sources ({', '.join(copies)}) into bronze, "
+                                  if copies else "") + "fills gold from bronze, then runs the data "
+                  "checks." + ("" if copies or out != "pipeline" or t == "duckdb" else
+                               " The pipeline copies the sources and does this too."), "",
+                  *([f"Fill these yourself before `load`: {', '.join(f'`bronze.{x}`' for x in hand)}"
+                     ".", ""] if hand else []),
+                  "The same commands work for test and prod: only `--env` changes.", "",
+                  "| When | Command |", "|---|---|",
+                  "| Look at the tables | `python warehouse.py show --env dev`, then add a table "
+                  "name |",
+                  "| See the last runs and errors | `python warehouse.py status --env dev` |",
+                  "| See if every row arrived, source to gold | `python warehouse.py counts --env dev` |",
+                  *(["| Carry on after a failure | `python warehouse.py load --env dev --restart` |"]
+                    if out != "dbt" else []),
+                  *(["| Compare old dates again | `python warehouse.py reload --env dev --from "
+                     "2026-03-01 --to 2026-03-15` |"] if '"reloads": []' not in
+                    files["deploy/plan.json"] else []),
+                  "| Load every day | `python warehouse.py schedule --env dev --at 06:00` |",
+                  *(["| Are the data contracts kept? | `python warehouse.py contract --env dev` |"]
+                    if p.contracts.on else []),
+                  "| Test the alert | `python warehouse.py alert --env dev` |", "",
+                  "Alerts by email or Teams: see `alerts/README.md`. Your own SQL goes in "
+                  "`custom/`." if "alerts/README.md" in files else
+                  "Your own SQL goes in `custom/`.", ""]
+        if ".github/workflows/deploy.yml" in files or "azure-pipelines.yml" in files:
+            lines += ["The automation file runs that same `deploy` command. Its first lines say "
+                      "what to fill in.", ""]
+    lines += ["## By hand, in this order" if tool else "## Run order", ""]
     if out == "dbt":
         name = next(k.split("/")[1] for k in files if k.startswith("dbt/"))
         lines += [f"Run in: {TARGET_DB[t]}.", "",
@@ -1013,35 +1244,81 @@ def readme(d: Design, p: Project, files: dict[str, str]) -> str:
         lines += [f"Run each script in: {TARGET_DB[t]}.", ""]
         lines += [f"{i}. `{s}`" for i, s in enumerate(sql, 1)]
         if out == "pipeline":
-            if t in ("fabric", "spark"):
-                lines += ["", "Then put the folder inside `pipeline/fabric/` into the Git "
-                              "repository your Fabric workspace is connected to, commit, and "
-                              "choose Update in the workspace."]
-            elif t == "tsql":
-                lines += ["", "Then copy the folders inside `pipeline/adf/` into the Git "
-                              "repository your data factory is connected to."]
-            todo = placeholders(files)
-            if todo:
-                lines += ["", "Replace these values (the pipeline was generated, not deployed, "
-                              "so check it on import):", ""] + [f"- `{x}`" for x in todo]
+            if "deploy/pipeline.json" in files:
+                lines += pipeline_readme(t)
             if p.output.file_folders and t != "duckdb":
                 lines += ["", "Each file table has its own folder with `Input`, `Archived` and "
                               "`UnProcessed` inside. Create the `Input` folders first: a missing "
                               "one stops the run, an empty one is skipped."]
             if p.output.failure_alert and t != "duckdb":
-                lines += ["", "The failure alert posts an adaptive card (Teams workflow webhook). "
-                              + ("Pass the address in the `alert_url` pipeline parameter, from Key "
-                                 "Vault if you can." if t == "tsql" else "Create a web connection "
-                                 "for the address and use its ID.")]
+                lines += ["", "The failure alert posts to one web address that can send an email, a "
+                              "Teams message or both: follow `alerts/README.md`. "
+                              + ("Save the address as the Key Vault secret `alert-url`."
+                                 if t == "tsql" else "Create a web connection for the address "
+                                 "and put its ID in `alert_connection_id`.")]
         if t in ("tsql", "fabric"):
             lines += ["", "Scripts use `GO` batch separators (SSMS, sqlcmd, VS Code mssql)."]
+        if out == "pipeline" and t != "duckdb":
+            if p.output.daily_at:
+                lines += ["", f"The daily {p.output.daily_at} schedule comes switched off. Turn "
+                              "it on in each environment after a good test run."]
+            if any(c for _, c, _ in database_copies(d, p)):
+                lines += ["", "To copy and compare again from an older day, run the pipeline once "
+                              "with `reload_from` filled in, for example `2026-03-01`."]
     if "sql/08_external_tables.sql" in files:
         lines += ["", "External tables: `bronze.load_from_external` copies the sources into "
                       "bronze without a pipeline. Fill in the credential at the top of "
                       "`sql/08_external_tables.sql` first."]
+    if not tool and out != "dbt" and any(c.role == "deleted" for g in d.gold for c in g.columns):
+        lines += ["", "Upgrading a warehouse that is already loaded: its dimensions need the "
+                      "`is_deleted` column before the first load. Use \"Compare with an existing "
+                      "warehouse\" in step 7 and run the script it gives you."]
     if "checks/find_missing_rows.py" in files:
         lines += ["", "Missing rows: `python checks/find_missing_rows.py` compares source keys "
                       "with bronze and lists what never arrived. Setup is at the top of the file."]
+    if CLEAN_UP in files:
+        lines += ["", f"Bronze clean-up: `{CLEAN_UP}` removes old copies of rows. " +
+                  ("The pipeline runs it last; create the procedure first." if out == "pipeline"
+                   and t != "duckdb" else
+                   "`warehouse.py load` runs it last." if t != "spark" else
+                   "Run `EXEC [bronze].[clean_up];` after a good load." if t in ("tsql", "fabric")
+                   else "Run it after a good load.")]
+    elif p.output.bronze_keep_days is not None:
+        lines += ["", "Bronze clean-up is on but has nothing to do: no table here has a key and a "
+                      "last-changed column in a source that adds changed rows."]
+    copies = database_copies(d, p) if out == "pipeline" and t != "duckdb" else []
+    if copies:
+        lines += ["", "## Database copies", ""]
+        lines += [f"- `bronze.{s.bronze_name}`: " +
+                  (f"rows changed since the newest `{column}` in bronze" if column
+                   else f"full copy every run ({why})") for s, column, why in copies]
+        if any(column for _, column, _ in copies):
+            lines += ["", "An incremental copy does not see rows deleted in the source. It also "
+                          "misses a row saved with a last-changed value more than "
+                          f"{p.output.copy_overlap_minutes} minutes older than the newest one "
+                          "already loaded. The row counts after every load tell you when that "
+                          "happened. To reload a table in full, empty its bronze table."]
+    lines += rest_pipeline.readme_lines(d, p, files)
+    if t == "spark":
+        lines += ["", "## Running it", ""]
+        if "pipeline/notebooks/nb_load_gold.ipynb" in files:
+            lines += ["`pipeline/notebooks/nb_load_gold.ipynb` loads gold. Import it into the "
+                      "workspace and attach the lakehouse. Check that its first code cell is "
+                      "marked as the parameters cell (in Fabric: ..., Toggle parameter cell).", "",
+                      "- Every step is logged in `ops.run_log`.",
+                      "- After a failure: set `restart = True` in its first code cell and run all.",
+                      "- To compare old dates again: set `reload_from` (and `reload_to`).",
+                      "- New columns in the design are added to your tables. Nothing is dropped. "
+                      "A changed column type is not applied."]
+        else:
+            lines += ["The SQL scripts have no run log, restart, date reload, alerts or column "
+                      "upgrade. Those come with the load notebook: choose the Pipelines output."]
+    if "metrics/README.md" in files:
+        lines += ["", "Metrics and business questions: `metrics/README.md`."]
+    if "security/README.md" in files:
+        lines += ["", "Privacy and access: `security/README.md` says who sees what."]
+    if "powerbi/README.md" in files:
+        lines += ["", "Power BI: after the first load, follow `powerbi/README.md`."]
     lines += ["", "Lineage: open `docs/lineage.html` in a browser and click any table or column."]
     if any(k.startswith("dq/") for k in files):
         lines += ["", "## Data quality", "",
@@ -1049,6 +1326,14 @@ def readme(d: Design, p: Project, files: dict[str, str]) -> str:
                   if "dq/dq_checks.sql" in files else
                   "`dq/gx/build_suites.py`: builds Great Expectations suites "
                   "(pip install -r dq/gx/requirements.txt)."]
+        if "dq/dq_gate.sql" in files:
+            lines += ["", "`dq/dq_gate.sql` runs the same checks and fails when an error check "
+                          "does."]
+    if out == "pipeline" and any(k.startswith(("dq/dq_checks", "pipeline/notebooks/nb_run"))
+                                 for k in files):
+        lines += ["", "A failed error check fails the run, after gold has loaded."
+                  if p.output.stop_on_failed_checks else
+                  "Failed checks are reported but do not fail the run."]
     return "\n".join(lines) + "\n"
 
 
@@ -1061,20 +1346,24 @@ def _inside(path: str) -> str:
 
 
 def build_bundle(p: Project, report=None) -> tuple[bytes, list[str]]:
-    d = build_design(p)
+    full, p = p, security.without_removed(p)    # removed columns reach nothing built below
+    d = build_design(full)
     if p.output.output == "dbt":
         d.key_strategy = "hash"
     framework = p.output.dq_framework or dq.default_framework(p.output.output)
     if framework not in dq.DQ_FRAMEWORKS[p.output.output]:
         raise ValueError(f"{framework} is not offered for {p.output.output} output")
-    checks = p.checks or dq.suggest_checks(d, report.sample_values if report else None)
+    checks = p.checks or dq.suggest_checks(
+        d, report.sample_values if report else None, dq.ages(p))
+    checks = security.drop_checks(checks, d, full)
     checks, problems = dq.validate_checks(checks, d)
     d.warnings += problems
     files: dict[str, str] = {}
     if p.output.output == "dbt":
         sql = sql_files(d, p, report)
         files.update({k: v for k, v in sql.items() if k in ("sql/00_schemas.sql",
-                                                             "sql/01_bronze_tables.sql")})
+                                                             "sql/01_bronze_tables.sql",
+                                                             ops.LOG_SCRIPT, CLEAN_UP)})
         files.update(dbt_files(d, p, checks, report))
     else:
         files.update(sql_files(d, p, report))
@@ -1086,12 +1375,23 @@ def build_bundle(p: Project, report=None) -> tuple[bytes, list[str]]:
     script = missing_rows_script(d, p) if p.output.missing_rows else None
     if script:
         files["checks/find_missing_rows.py"] = script
-    files["docs/design.md"] = design_doc(d, p, checks, report, framework)
+    files.update(security.files(d, full))
+    for part in (metrics, powerbi):
+        files.update(part.files(d, p))
+    files.update(contracts.files(d, p, checks))
+    files.update(rest_pipeline.files(d, p))
+    files.update(table_loader.files(d, p))
+    files.update(ops.schedule_files(p, d.target, PIPELINE))
+    files.update(ops.tool_files(d, p, files))
+    if p.output.failure_alert and (ops.on(d.target) or p.output.output == "pipeline"):
+        files["alerts/README.md"] = ops.alert_help(p)
+    files["docs/design.md"] = design_doc(d, p, checks, report, framework) + \
+        "".join(line + "\n" for line in contracts.doc_lines(d, p) + security.doc(d, full))
     files["docs/naming.md"] = naming_doc(p)
     files["docs/data_dictionary.csv"] = data_dictionary(d, p)
     files["docs/lineage.html"] = lineage_html(d, p)
     # Saved projects never carry pasted sample payloads (they can hold real data).
-    saved = p.model_copy(deep=True)
+    saved = full.model_copy(deep=True)
     for info in saved.sources.values():
         info.payload = None
     files["project.dwwizard.json"] = saved.model_dump_json(by_alias=True, indent=2)

@@ -117,27 +117,39 @@ export default function KeysStep({ state, update, config, options }: {
         <label className="check"><input type="checkbox" checked={state.keys.audit_dim ?? false}
           onChange={(e) => update({ keys: { ...state.keys, audit_dim: e.target.checked } })} />
           Audit dimension: gold.dim_audit gets one row per load, and every fact row records the audit_key of the load that wrote it</label>
+        <label className="check"><input type="checkbox" checked={state.keys.mark_deleted ?? true}
+          onChange={(e) => update({ keys: { ...state.keys, mark_deleted: e.target.checked } })} />
+          Mark dimension rows that were deleted in the source <span className="muted small">(is_deleted column; needs full copies of the source. Rows a filter rule removes are marked too)</span></label>
       </div>
 
       <div className="card">
         <h2>How each source loads</h2>
-        <p className="muted small">Each source can work differently. If you are not sure, leave it on "new and changed rows": nothing is ever treated as deleted.</p>
+        <p className="muted small">Each source can work differently. If you are not sure, leave it: nothing is treated as deleted, and pipelines copy whole tables.</p>
         {sources.map((src) => {
-          const mode = state.extracts?.[src] ?? "changes";
+          const mode = state.extracts?.[src] ?? "";
           const mine = (design?.silver ?? []).filter((s) => s.source === src && s.dedupe);
           const blind = mine.filter((s) => !s.order_by);
           return (
             <div key={src} className="source-load">
               <label className="field"><span>{src}</span>
                 <select aria-label={`How ${src} loads`} value={mode}
-                  onChange={(e) => update({ extracts: { ...state.extracts, [src]: e.target.value as "full" | "changes" } })}>
+                  onChange={(e) => {
+                    const next = { ...state.extracts };
+                    if (e.target.value) next[src] = e.target.value as "full" | "changes"; else delete next[src];
+                    update({ extracts: next });
+                  }}>
+                  <option value="">Not sure yet</option>
                   <option value="changes">New and changed rows only</option>
                   <option value="full">Full copy every time</option>
                 </select>
               </label>
               <p className="muted small">{mode === "full"
                 ? "Bronze is emptied, then refilled. A row missing from a copy was deleted. Stock levels drop to zero; other facts keep the row (change it per fact in step 2)."
+                : mode === "" ? "Safe either way. Pipelines copy every row each run, and a missing row is never read as deleted. Choose one when you know, so loads are quicker or deletions are seen."
                 : "Rows are added to what bronze already holds. A missing row means nothing changed. When bronze holds several copies of a row, the newest one wins."}</p>
+              {mode === "changes" && state.sources[src]?.kind === "db" && (
+                <p className="muted small">Pipelines copy only newer rows from tables with a key and a last-changed column, and the whole table otherwise.</p>
+              )}
               {mine.length > 0 && (
                 <details>
                   <summary className="small">Which column says a row changed? {blind.length > 0 ? `${blind.length} of ${mine.length} tables have none` : "found for every table"}</summary>

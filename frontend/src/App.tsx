@@ -6,8 +6,11 @@ import ModelStep from "./steps/ModelStep";
 import NamingStep from "./steps/NamingStep";
 import ScdStep from "./steps/ScdStep";
 import KeysStep from "./steps/KeysStep";
+import AccessStep from "./steps/AccessStep";
+import MetricsStep from "./steps/MetricsStep";
 import SampleStep from "./steps/SampleStep";
 import DqStep from "./steps/DqStep";
+import ContractsStep from "./steps/ContractsStep";
 import OutputStep from "./steps/OutputStep";
 import Lineage from "./Lineage";
 import Welcome, { LayersMark } from "./Welcome";
@@ -35,15 +38,18 @@ function loadTheme(): Theme {
   return "auto";
 }
 
-const STEPS = [
+const STEPS: { id: number; num: string; label: string; optional?: boolean }[] = [
   { id: 1, num: "1", label: "Bronze sources" },
   { id: 2, num: "2", label: "Facts & dims" },
-  { id: 3, num: "3", label: "Naming" },
-  { id: 4, num: "4", label: "SCD" },
-  { id: 5, num: "4b", label: "Keys & rules" },
-  { id: 6, num: "5", label: "Sample test" },
-  { id: 7, num: "6", label: "Data quality" },
-  { id: 8, num: "7", label: "Output" },
+  { id: 3, num: "3", label: "Naming", optional: true },
+  { id: 4, num: "4", label: "SCD", optional: true },
+  { id: 5, num: "4b", label: "Keys & rules", optional: true },
+  { id: 6, num: "4c", label: "Privacy & access", optional: true },
+  { id: 7, num: "5", label: "Sample test", optional: true },
+  { id: 8, num: "6", label: "Data quality", optional: true },
+  { id: 9, num: "6b", label: "Metrics", optional: true },
+  { id: 10, num: "6c", label: "Contracts", optional: true },
+  { id: 11, num: "7", label: "Output" },
 ];
 
 export const EMPTY: WizardState = {
@@ -51,7 +57,9 @@ export const EMPTY: WizardState = {
   schema: { tables: [], notes: [] }, sources: {}, suggestions: null, llm: null,
   kindOverrides: {}, grainChoices: {}, naming: null, scd: {}, target: "tsql",
   keys: { strategy: "identity", unknown_member: true, dedupe_silver: true, fold_lookups: true, junk_dims: true, readable_dims: true, audit_dim: false },
-  facts: {}, extracts: {}, latestColumns: {}, rules: [], checks: [],
+  facts: {}, shared: [], extracts: {}, latestColumns: {}, rules: [], checks: [],
+  security: { limit_tables: false, limit_rows: false, roles: [], columns: [] }, metrics: [], questions: [],
+  contracts: { on: false, owner: "", contact: "", purpose: "", refresh_hours: null, tables: null, sources: {}, promises: {}, published: null },
   output: { output: "sql", dq_framework: null, project_name: "my_warehouse" },
   samples: {}, samples2: {}, report: null,
 };
@@ -60,6 +68,9 @@ const keyOf = (t: { source: string; schema_name: string; name: string }) =>
   `${t.source}.${t.schema_name}.${t.name}`.toLowerCase();
 
 const STORE = "dw-wizard-state-v1";
+
+const DESIGN_KEYS: (keyof WizardState)[] = ["schema", "suggestions", "kindOverrides", "grainChoices", "naming",
+  "scd", "target", "keys", "facts", "shared", "extracts", "latestColumns", "rules", "security"];
 
 function loadSaved(): WizardState {
   try {
@@ -87,10 +98,15 @@ function fromProject(p: Record<string, unknown>): WizardState {
     target: (p.target as WizardState["target"]) ?? "tsql",
     keys: { ...EMPTY.keys, ...(p.keys as object) },
     facts: (p.facts as WizardState["facts"]) ?? {},
+    shared: (p.shared as WizardState["shared"]) ?? [],
     extracts: (p.extracts as WizardState["extracts"]) ?? {},
     latestColumns: (p.latest_columns as WizardState["latestColumns"]) ?? {},
     rules: (p.rules as WizardState["rules"]) ?? [],
     checks: (p.checks as WizardState["checks"]) ?? [],
+    security: { ...EMPTY.security, ...(p.security as object) },
+    metrics: (p.metrics as WizardState["metrics"]) ?? [],
+    questions: (p.questions as WizardState["questions"]) ?? [],
+    contracts: { ...EMPTY.contracts, ...(p.contracts as object) },
     output: { ...EMPTY.output, ...(p.output as object) },
   };
 }
@@ -122,6 +138,18 @@ export default function App() {
     api.config().then(setConfig).catch(() => setConfig(null));
   }, []);
 
+  // Step 3 is optional, so its default names are there without opening it. A project file saved
+  // without them keeps the names its warehouse already has.
+  const unnamed = useRef(false);
+  useEffect(() => {
+    if (state.naming || !state.suggestions || !state.schema.tables.length || unnamed.current) return;
+    let live = true;
+    api.naming(state.schema, "house", {}).then((naming) => {
+      if (live) setState((s) => (s.naming || s.schema !== state.schema ? s : { ...s, naming }));
+    }).catch(() => { /* step 3 shows the error */ });
+    return () => { live = false; };
+  }, [state.schema, state.suggestions, state.naming]);
+
   // Autosave so a refresh does not lose work. Large sample tables can exceed the
   // browser storage quota; fall back to saving the design only and say so.
   useEffect(() => {
@@ -148,7 +176,19 @@ export default function App() {
     return () => { clearTimeout(t); window.removeEventListener("pagehide", flush); };
   }, [state]);
 
-  const update = (patch: Partial<WizardState>) => setState((s) => ({ ...s, ...patch }));
+  // A changed design choice makes the test report stale. It, or new sample rows, also makes a
+  // made-up second load stale (uploaded second load files are kept).
+  const update = (patch: Partial<WizardState>) => setState((s) => {
+    const changed = (k: keyof WizardState) => k in patch && JSON.stringify(patch[k]) !== JSON.stringify(s[k]);
+    const redesigned = DESIGN_KEYS.some(changed);
+    const next = { ...s, ...patch };
+    if (redesigned && !("report" in patch)) next.report = null;
+    if ((redesigned || changed("samples")) && s.secondChanges?.length) {
+      next.secondChanges = [];
+      next.samples2 = Object.fromEntries(Object.entries(next.samples2 ?? {}).filter(([, t]) => t.origin !== "made up"));
+    }
+    return next;
+  });
 
   // A new bronze schema invalidates everything downstream (keeps name, target, output).
   // Rows already loaded stay for the tables that stay.
@@ -156,7 +196,8 @@ export default function App() {
     setState((s) => {
       const keys = new Set(schema.tables.map(keyOf));
       const kept = Object.fromEntries(Object.entries({ ...s.samples, ...samples }).filter(([k]) => keys.has(k)));
-      return { ...EMPTY, name: s.name, target: s.target, keys: s.keys, output: s.output, schema, sources, samples: kept };
+      return { ...EMPTY, name: s.name, target: s.target, keys: s.keys, output: s.output,
+        contracts: s.contracts, schema, sources, samples: kept };
     });
 
   // Better column types change what looks like a measure or a date, so the tables they touch get
@@ -189,14 +230,16 @@ export default function App() {
   };
   const openProject = async (f: File) => {
     try {
-      setState(fromProject(JSON.parse(await f.text())));
+      const opened = fromProject(JSON.parse(await f.text()));
+      unnamed.current = !opened.naming && !!opened.suggestions;
+      setState(opened);
       setStep(1);
       setStarted(true);
       setNotice(`Opened ${f.name}. Sample rows are not stored in project files; reload them in step 5.`);
     } catch (e) { setNotice(`Could not open ${f.name}: ${(e as Error).message}`); }
   };
   const newProject = () => {
-    if (confirm("Start a new project? Unsaved changes are lost.")) { setState(EMPTY); setStep(1); setStarted(false); }
+    if (confirm("Start a new project? Unsaved changes are lost.")) { unnamed.current = false; setState(EMPTY); setStep(1); setStarted(false); }
   };
 
   const showWelcome = step === 1 && !started && state.schema.tables.length === 0;
@@ -209,10 +252,11 @@ export default function App() {
           {STEPS.map((s) => (
             <li key={s.id}>
               <button
-                className={`step ${step === s.id ? "active" : ""} ${s.id < step ? "done" : ""}`}
+                className={`step ${step === s.id ? "active" : ""} ${s.id < step ? "done" : ""} ${s.optional ? "optional" : ""}`}
                 disabled={!canGo(s.id)}
                 onClick={() => setStep(s.id)}
                 aria-label={`Step ${s.num}: ${s.label}`}
+                title={s.optional ? "Optional. It works without changes." : "Needed"}
               >
                 <span className="num">{s.num}</span>
                 <span className="lbl">{s.label}</span>
@@ -249,15 +293,20 @@ export default function App() {
         {step === 3 && <NamingStep state={state} update={update} config={config} />}
         {step === 4 && <ScdStep state={state} update={update} options={options} />}
         {step === 5 && <KeysStep state={state} update={update} config={config} options={options} />}
-        {step === 6 && <SampleStep state={state} update={update} config={config} />}
-        {step === 7 && <DqStep state={state} update={update} config={config} goTo={setStep} />}
-        {step === 8 && <OutputStep state={state} update={update} options={options} onSaveProject={saveProject} />}
+        {step === 6 && <AccessStep state={state} update={update} />}
+        {step === 7 && <SampleStep state={state} update={update} config={config} />}
+        {step === 8 && <DqStep state={state} update={update} config={config} goTo={setStep} />}
+        {step === 9 && <MetricsStep state={state} update={update} />}
+        {step === 10 && <ContractsStep state={state} update={update} />}
+        {step === 11 && <OutputStep state={state} update={update} options={options} onSaveProject={saveProject} />}
       </main>
 
       {lineage && <Lineage state={state} theme={theme} onClose={() => setLineage(false)} />}
       {!showWelcome && <footer className="nav">
         <button className="ghost" disabled={step === 1} onClick={() => setStep(step - 1)}>Back</button>
-        <span className="muted">{state.schema.tables.length} bronze tables</span>
+        {STEPS[step - 1].optional
+          ? <span className="muted small">Optional step. <button className="link" onClick={() => setStep(STEPS.length)}>Skip to Output</button></span>
+          : <span className="muted">{state.schema.tables.length} bronze tables</span>}
         <button className="primary" disabled={step === STEPS.length || !canGo(step + 1)} onClick={() => setStep(step + 1)}>
           Next
         </button>

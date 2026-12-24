@@ -16,7 +16,7 @@ gets has been executed at least once on DuckDB.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import lru_cache
 
@@ -103,6 +103,11 @@ def _read(target: str) -> str:
 
 
 def _transform(node: exp.Expression, target: str) -> exp.Expression:
+    if isinstance(node, exp.Boolean) and target in ("tsql", "fabric") and \
+            isinstance(node.parent, (exp.Tuple, exp.Coalesce, exp.If, exp.Case)) and \
+            node.arg_key != "this":
+        # T-SQL has no TRUE/FALSE. sqlglot writes (1 = 0), which is a condition, not a value.
+        return exp.Literal.number(int(node.this))
     if not isinstance(node, exp.Anonymous) or not str(node.name).startswith("__"):
         return node
     name = str(node.name).upper()
@@ -110,6 +115,11 @@ def _transform(node: exp.Expression, target: str) -> exp.Expression:
     # translate nested placeholders first, e.g. __SK(id, __LOWDATE())
     inner = [a.transform(lambda n: _transform(n, target)) for a in node.expressions]
     args = [a.sql(dialect=dialect, identify=True) for a in inner]
+    if name == "__HIDE":        # an encrypted column: a stable code instead of the value
+        if target == "tsql":
+            return exp.Var(this=f"[ops].[hide](CONVERT(NVARCHAR(4000), {args[0]}, "
+                                f"{node.expressions[1].name}))")
+        return parse_one(f"SHA256(CAST({args[0]} AS VARCHAR))", read=dialect)
     if name == "__SK":
         return parse_one(_sk_sql(args, target), read=dialect)
     if name == "__DATEKEY":
@@ -133,6 +143,13 @@ def _transform(node: exp.Expression, target: str) -> exp.Expression:
         if target == "spark":
             return parse_one(f"CURRENT_TIMESTAMP() - INTERVAL {n} DAYS", read=dialect)
         return parse_one(f"CURRENT_TIMESTAMP - INTERVAL ({n}) DAY", read=dialect)
+    if name == "__ADDDAYS":
+        x, n = args[0], int(node.expressions[1].sql())
+        if target in ("tsql", "fabric"):
+            return parse_one(f"DATEADD(DAY, {n}, {x})", read=dialect)
+        if target == "spark":
+            return parse_one(f"DATE_ADD({x}, {n})", read=dialect)
+        return parse_one(f"{x} + INTERVAL ({n}) DAY", read=dialect)
     if name == "__DAYS":
         # Whole days from a to b (milestone lags). Spark gets the two-argument form, which
         # every Spark version has.
@@ -330,7 +347,7 @@ AUDIT_COLUMNS_DDL = [("audit_key", CType("bigint"), False),
 def current_view_sql(g: GTable, table=qt) -> str:
     """Type 7: today's row of each member, keyed by the durable key."""
     cols = [g.durable_key] + [c.name for c in g.columns
-                              if c.role in ("nk", "attribute", "current")]
+                              if c.role in ("nk", "attribute", "current", "deleted")]
     return (f"SELECT {', '.join(q(c) for c in cols)} FROM {table('gold', g.name)} "
             f"WHERE \"is_current\" = TRUE")
 
@@ -344,7 +361,7 @@ def audit_insert() -> Stmt:
 
 
 def history_columns(d: Design, g: GTable) -> list[tuple[str, CType, bool]]:
-    s = next(x for x in d.silver if x.name == g.silver)
+    s = d.view(g.silver)
     return ([(g.sk, CType("bigint"), False)] +
             [(n, s.col(n).ctype, False) for n in g.natural_key] +
             [(t, s.col(t).ctype, True) for t in g.tracked] +
@@ -510,8 +527,15 @@ def silver_select(s: STable, rules: list[Rule], table=qt) -> tuple[str, list[str
     select = []
     for c in own:
         e = exprs.get(c.bronze) if c.bronze else exprs.get(c.name)
+        if c.match:
+            from .conform import match_sql      # conform imports this module
+            e = match_sql(c.match, lambda n: exprs[n], lambda n: "nvarchar(200)" if types.get(
+                n, CType("varchar")).unicode else "varchar(200)")
         if c.expr and c.expr_of in exprs:
             e = c.expr.replace("{b}", exprs[c.expr_of])
+        if c.secret:
+            float_ = types.get(c.bronze or "", CType("varchar")).base == "float"
+            e = f"__HIDE({e}, {3 if float_ else 121})"
         select.append(f"{e or 'NULL'} AS {q(c.name)}")
     keep = " AND ".join(f"({f})" for f in filters)
     source = f"{table('bronze', s.bronze_name)} AS \"b\""
@@ -545,9 +569,96 @@ def silver_select(s: STable, rules: list[Rule], table=qt) -> tuple[str, list[str
     return base, problems
 
 
+def bronze_cleanup(d: Design, s: STable, rules: list[Rule], days: int,
+                   rebuild: bool | None = None) -> list[str]:
+    """Statements that remove old, superseded copies of rows from one bronze table, in the
+    target's SQL. Empty when the table has nothing to go by.
+
+    A copy goes only if silver would not pick it (silver's own ranking is reused, without
+    the filter rules, so the newest copy of every key stays) and its last-changed value is
+    older than `days`. Rows with an empty key or no last-changed value stay.
+
+    SQL Server and Fabric (rebuild): bronze rows have no id and Fabric is not documented to
+    delete through a CTE, so the rows to keep of each affected key go to a work table, the
+    key is deleted and they are put back.
+    """
+    newest = s.col(s.order_by) if s.order_by else None
+    if not (s.extract == "changes" and s.dedupe and s.natural_key and newest and newest.bronze
+            and newest.ctype.base in ("date", "datetime")):
+        return []
+    t = d.target
+    rebuild = t in ("tsql", "fabric") if rebuild is None else rebuild
+    view, _ = silver_select(replace(s, folds=[]), [r for r in rules if r.kind != "filter"])
+    ranked = parse_one(view, read="duckdb").find(exp.Subquery).this
+    base = ranked.find(exp.Subquery).this
+    of_key = {e.alias: e.this.copy() for e in base.expressions if e.alias in s.natural_key}
+    cols = bronze_table_columns(d, s)
+    names = ", ".join(q(n) for n, _, _ in cols)
+    base.select(*[f'"b".{q(n)} AS "dw_raw_{i}"' for i, (n, _, _) in enumerate(cols)],
+                dialect="duckdb", copy=False)
+    if t == "duckdb" and not rebuild:
+        base.select('"b".rowid AS "dw_rowid"', dialect="duckdb", copy=False)
+    filled = [f'"r".{q(k)} IS NOT NULL' for k in s.natural_key]
+    at = next(i for i, (n, _, _) in enumerate(cols) if n == newest.bronze)
+    old = " AND ".join(['"r"."dw_row_num" > 1', *filled, f'"r"."dw_raw_{at}" IS NOT NULL',
+                        f'"r".{q(s.order_by)} < __DAYSAGO({int(days)})'])
+    flagged = (f'SELECT "r".*, CASE WHEN {old} THEN 1 ELSE 0 END AS "dw_gone" '
+               f'FROM ({ranked.sql("duckdb")}) AS "r"')
+    raw = ", ".join(f'"g"."dw_raw_{i}" AS {q(n)}' for i, (n, _, _) in enumerate(cols))
+    table = qt("bronze", s.bronze_name)
+    if not rebuild:
+        if t == "spark":        # Delta has no delete by row; it can overwrite what it reads
+            keep = f'SELECT {raw} FROM ({flagged}) AS "g" WHERE "g"."dw_gone" = 0'
+            return [f"INSERT OVERWRITE TABLE {qtable('bronze', s.bronze_name, t)}\n"
+                    f"{finalize(keep, t)}"]
+        return [finalize(f'DELETE FROM {table} WHERE rowid IN (SELECT "g"."dw_rowid" FROM '
+                         f'({flagged}) AS "g" WHERE "g"."dw_gone" = 1)', t)]
+
+    work_name = f"{s.bronze_name[:110]}__dw_clean"
+    work = qt("bronze", work_name)
+    keys = ", ".join(q(k) for k in s.natural_key)
+    survivors = (f'INSERT INTO {work} ({names}) SELECT {raw} FROM (SELECT "f".*, '
+                 f'MAX("f"."dw_gone") OVER (PARTITION BY {keys}) AS "dw_any" FROM ({flagged}) '
+                 f'AS "f") AS "g" WHERE "g"."dw_any" = 1 AND "g"."dw_gone" = 0')
+
+    def on_table(node: exp.Expression) -> exp.Expression:
+        if isinstance(node, exp.Column) and node.table == "b":
+            return exp.column(node.name, table=s.bronze_name, quoted=True)
+        return node
+
+    kept = ", ".join(f"{of_key[k].sql('duckdb')} AS {q(k)}" for k in s.natural_key)
+    match = " AND ".join(f'"k".{q(k)} = {of_key[k].transform(on_table).sql("duckdb")}'
+                         for k in s.natural_key)
+    delete = (f'DELETE FROM {table} WHERE EXISTS (SELECT 1 FROM (SELECT {kept} FROM {work} '
+              f'AS "b") AS "k" WHERE {match})')
+    drop = f"DROP TABLE IF EXISTS {qtable('bronze', work_name, t)}"
+    return [drop, create_table("bronze", work_name, cols, t).rstrip(";"), "BEGIN TRANSACTION",
+            finalize(survivors, t), finalize(delete, t),
+            finalize(f"INSERT INTO {table} ({names}) SELECT {names} FROM {work}", t),
+            "COMMIT TRANSACTION", drop]
+
+
 def _folded(c) -> str:
     src = f'"{c.fold[0]}".{q(c.fold[1])}'
     return c.expr.replace("{b}", src) if c.expr else src
+
+
+def unfiltered_select(s: STable, rules: list[Rule]) -> str:
+    """The silver SELECT with no filter rules, no de-duplication and no folded lookups."""
+    rest = [r for r in rules if r.kind != "filter"]
+    return silver_select(replace(s, dedupe=False, folds=[]), rest)[0]
+
+
+def filtered_keys(s: STable, keys: list[str], table=qt) -> str | None:
+    """Keys bronze still has rows for, but silver does not: a filter rule removed them. Silver
+    keeps the newest copy and then filters, so asking the view itself keeps that order."""
+    if not s.unfiltered:
+        return None
+    rows = s.unfiltered.replace(qt("bronze", s.bronze_name), table("bronze", s.bronze_name))
+    cols = ", ".join(f'"a".{q(k)}' for k in keys)
+    on = " AND ".join(f'"x".{q(k)} = "a".{q(k)}' for k in keys)
+    return (f'SELECT DISTINCT {cols} FROM ({rows}) AS "a" WHERE NOT EXISTS '
+            f'(SELECT 1 FROM {table("silver", s.name)} AS "x" WHERE {on})')
 
 
 def silver_views(d: Design, p: Project) -> tuple[list[Stmt], list[str]]:
@@ -556,7 +667,15 @@ def silver_views(d: Design, p: Project) -> tuple[list[Stmt], list[str]]:
         sql, probs = silver_select(s, p.rules)
         problems += probs
         out.append(Stmt(f"silver.{s.name}", sql, "view"))
-    return out, problems
+    return out + [Stmt(f"silver.{s.name}", sql, "view") for s, sql in shared_views(d)], problems
+
+
+def shared_views(d: Design, table=qt) -> list[tuple[STable, str]]:
+    """The views that join one thing from several sources. They read the other silver views."""
+    if not d.shared:
+        return []
+    from .conform import shared_select
+    return [(s, shared_select(d, s, table)) for s in d.shared]
 
 
 def create_view(schema: str, name: str, select_sql: str, target: str) -> str:
@@ -593,11 +712,68 @@ def junk_source(g: GTable, table=qt) -> str:
 
 def dim_loads(d: Design, g: GTable) -> list[Stmt]:
     """Statements that load one dimension from its silver view (DuckDB syntax)."""
-    stmts = _dim_loads(d, g)
+    stmts = _dim_loads(d, g) + dim_deleted(d, g)
     base = d.gold_by_name(g.mini_of) if g.mini_of else None
     if base is not None and base.outrigger:
         stmts.append(outrigger_refresh(base, g))
     return stmts
+
+
+def deleted_column(g: GTable) -> str | None:
+    return next((c.name for c in g.columns if c.role == "deleted"), None)
+
+
+def not_unknown(d: Design, g: GTable, alias: str) -> str | None:
+    """Condition: the row is not the unknown member."""
+    if not d.unknown_member:
+        return None
+    types = {c.name: c.ctype for c in g.columns}
+    return "NOT (" + " AND ".join(f'"{alias}".{q(k)} = {_unknown_nk(types[k])}'
+                                  for k in g.natural_key) + ")"
+
+
+def member_gone(d: Design, g: GTable, alias: str, table=qt) -> list[str]:
+    """Ways the member of row `alias` can have left: missing from a full copy, or removed by
+    a filter rule. A changes-only source that just does not mention a key says nothing."""
+    s = d.view(g.silver)
+    out = []
+    if s.extract == "full":
+        out.append(f"({gone_rows_where(replace(g, grain=g.natural_key), alias, table)})")
+    keys = filtered_keys(s, g.natural_key, table)
+    if keys:
+        on = " AND ".join(f'"z".{q(k)} = "{alias}".{q(k)}' for k in g.natural_key)
+        out.append(f'EXISTS (SELECT 1 FROM ({keys}) AS "z" WHERE {on})')
+    return out
+
+
+def dim_deleted(d: Design, g: GTable) -> list[Stmt]:
+    """is_deleted on every version of a member: TRUE once it has left, FALSE when it is back."""
+    col = deleted_column(g)
+    if not col:
+        return []
+    tgt = qt("gold", g.name)
+    nk = g.natural_key
+    on = " AND ".join(f'"t".{q(k)} = "s".{q(k)}' for k in nk)
+
+    def flag(label: str, source: str, value: str, was: str) -> Stmt:
+        return Stmt(f"gold.{g.name} {label}",
+                    f'MERGE INTO {tgt} AS "t" USING ({source}) AS "s" ON {on} WHEN MATCHED AND '
+                    # empty: rows loaded before the column was added to an existing warehouse
+                    f"({tc(col)} = {was} OR {tc(col)} IS NULL) "
+                    f"THEN UPDATE SET {q(col)} = {value}")
+    out = []
+    gone = member_gone(d, g, "f")
+    if gone:
+        where = [f'("f".{q(col)} = FALSE OR "f".{q(col)} IS NULL)', f"({' OR '.join(gone)})",
+                 not_unknown(d, g, "f")]
+        keys = ", ".join(f'"f".{q(k)}' for k in nk)
+        out.append(flag("mark deleted members",
+                        f'SELECT DISTINCT {keys} FROM {tgt} AS "f" WHERE '
+                        f"{' AND '.join(w for w in where if w)}", "TRUE", "FALSE"))
+    keys = ", ".join(q(k) for k in nk)
+    out.append(flag("unmark returned members",
+                    f"SELECT DISTINCT {keys} FROM {qt('silver', g.silver)}", "FALSE", "TRUE"))
+    return out
 
 
 def _profile_rows(base: GTable, mini: GTable, table=qt) -> str:
@@ -635,6 +811,7 @@ def _dim_loads(d: Design, g: GTable) -> list[Stmt]:
     hashed = d.key_strategy == "hash"
     stmts: list[Stmt] = []
     lbl = f"gold.{g.name}"
+    flags = [deleted_column(g)] if deleted_column(g) else []
 
     def insert_cols(extra: list[str]) -> list[str]:
         return ([g.sk] if hashed else []) + base_cols + extra
@@ -665,6 +842,8 @@ def _dim_loads(d: Design, g: GTable) -> list[Stmt]:
             if c.role in ("previous", "current"):
                 extra_cols.append(c.name)
                 extra_vals.append(_unknown_text(c.ctype))
+        extra_cols += flags
+        extra_vals += ["FALSE"] * len(flags)
         cols = ucols + extra_cols
         sel = ", ".join(f"{v} AS {q(c)}" for c, v in zip(cols, uvals + extra_vals))
         stmts.append(Stmt(f"{lbl} unknown member",
@@ -679,6 +858,8 @@ def _dim_loads(d: Design, g: GTable) -> list[Stmt]:
             prev = [c for c in g.columns if c.role == "previous"]
             cols += [c.name for c in prev]
             vals += ["NULL"] * len(prev)
+        cols += flags
+        vals += ["FALSE"] * len(flags)
         when_matched = ""
         if g.scd_type != 0 and attrs:
             diff = " OR ".join(changed(f'"t".{q(c.name)}', f'"s".{q(c.name)}',
@@ -711,6 +892,8 @@ def _dim_loads(d: Design, g: GTable) -> list[Stmt]:
         [eff, "__HIGHDATE()", "TRUE"] + [f'"s".{q(c.silver)}' for c in current_cols] + \
         ([f"__SK({', '.join(chr(34) + 's' + chr(34) + '.' + q(k) for k in nk)})"]
          if g.durable_key else [])
+    cols += flags
+    vals += ["FALSE"] * len(flags)
     ctype_of = {c.name: c.ctype for c in g.columns}
     same_tracked = " AND ".join(same(f'"c".{q(t)}', f'"s".{q(t)}',
                                      text=ctype_of[t].base == "varchar") for t in tracked)
@@ -816,8 +999,54 @@ def _sum_arg(col: str, j) -> str:
     return f"CAST({q(col)} AS BIGINT)" if col in j.widen else q(col)
 
 
+def _window_source(d: Design, g: GTable, table, existing: str, carry: list[str]) -> str:
+    """The silver rows worth comparing when a fact only compares its last N days.
+
+    Kept: rows not loaded yet; rows with an empty own date (first of window_dates) or any
+    date inside the window, in the source or as loaded; rows loaded on the unknown member
+    that name a member (it may have arrived); zeroed rows that have amounts again. The
+    window is counted back from the newest loaded date (never past today), so a source
+    that stopped growing still gets its latest rows compared. `carry` names loaded columns
+    handed on as "dw_o_<name>", so the fact is not joined a second time."""
+    own = q(g.window_dates[0])
+    start = (f'(SELECT __ADDDAYS(CAST(COALESCE(MAX("m".{own}), {g.window_today}) AS DATE), '
+             f'-{g.window_days}) AS "dw_from" FROM {existing} AS "m" '
+             f'WHERE "m".{own} < __ADDDAYS({g.window_today}, 1))')
+    by_name = {c.name: c for c in g.columns}
+    keep = [f'"w".{q(g.grain[0])} IS NULL', f'"w".{own} IS NULL',
+            f'"{by_name[g.window_dates[0]].src}".{q(by_name[g.window_dates[0]].silver)} IS NULL']
+    for n in g.window_dates:
+        c = by_name[n]
+        keep += [f'"{c.src}".{q(c.silver)} >= "c"."dw_from"', f'"w".{q(n)} >= "c"."dw_from"']
+    joins = [f'LEFT JOIN {table("silver", j.silver)} AS "h" ON '
+             + " AND ".join(f'"h".{q(a)} = "{j.src}".{q(b)}' for a, b in j.on)
+             for j in g.joins if j.alias == "h"]
+    joins.append(f'LEFT JOIN {existing} AS "w" ON '
+                 + " AND ".join(f'"w".{q(k)} = {_grain_src(g, k)}' for k in g.grain))
+    joins.append(f'CROSS JOIN {start} AS "c"')
+    for i, lk in enumerate(g.links, start=1):
+        if not d.unknown_member:
+            break
+        pairs = lk.pairs or [(lk.silver_col, lk.dim_nk)]
+        unknowns = lk.unknown_values or [lk.unknown_value] * len(pairs)
+        where = " AND ".join(f"{q(nk)} = {u}" for (_, nk), u in zip(pairs, unknowns))
+        joins.append(f'CROSS JOIN (SELECT MIN({q(lk.dim_sk)}) AS "dw_unknown" FROM '
+                     f'{table("gold", lk.dim)} WHERE {where}) AS "w{i}"')
+        named = " AND ".join(f'"{lk.src}".{q(col)} IS NOT NULL' for col, _ in pairs)
+        # empty: loaded before the fact had this key
+        keep.append(f'(("w".{q(lk.key_col)} = "w{i}"."dw_unknown" OR "w".{q(lk.key_col)} IS NULL) '
+                    f'AND {named})')
+    for n in g.zero_missing:
+        c = by_name[n]
+        keep.append(f'("w".{q(n)} = 0 AND "{c.src}".{q(c.silver)} <> 0)')
+    cols = ", ".join(['"s".*'] + [f'"w".{q(n)} AS {q("dw_o_" + n)}' for n in carry])
+    return (f'(SELECT {cols} FROM {table("silver", g.silver)} AS "s" {" ".join(joins)} '
+            f'WHERE {" OR ".join(keep)})')
+
+
 def fact_select(d: Design, g: GTable, table=qt, extra_where: list[str] | None = None,
-                existing: str | None = None) -> tuple[list[str], str]:
+                existing: str | None = None, source: str | None = None
+                ) -> tuple[list[str], str]:
     """Column list and SELECT that resolves dimension keys for a fact or bridge.
 
     `table(schema, name)` renders table references (dbt swaps in ref()). A line fact
@@ -827,10 +1056,18 @@ def fact_select(d: Design, g: GTable, table=qt, extra_where: list[str] | None = 
     `existing` is the fact table itself when rows already loaded are being updated. "As of
     load" keys (Link.sticky) then keep their value while the row points at the same
     member, and an append-only fact keeps every column, except keys that pointed at the
-    unknown member.
+    unknown member. A fact with a compare window then reads only the rows worth comparing
+    (and rows not loaded yet). `source` replaces the silver view read as "s".
     """
     hold = existing is not None and bool(g.grain) and \
         (g.append_only or any(lk.sticky for lk in g.links))
+    windowed = existing is not None and bool(g.window_days)
+    if windowed:
+        carry = [g.grain[0]] + _fact_value_columns(g) if hold else []
+        source = _window_source(d, g, table, existing, carry)
+
+    def loaded(name: str) -> str:       # a column of the row as it is in the fact now
+        return f'"s".{q("dw_o_" + name)}' if windowed else f'"o".{q(name)}'
     links_by_key = {lk.key_col: lk for lk in g.links}
     held: dict[str, str] = {}           # key column -> condition to keep the loaded key
     joins, sel = [], []
@@ -848,14 +1085,15 @@ def fact_select(d: Design, g: GTable, table=qt, extra_where: list[str] | None = 
             src = table("silver", j.silver)
         joins.append(f'LEFT JOIN {src} AS "{j.alias}" ON {on}')
     if hold:
-        on = " AND ".join(f'"o".{q(k)} = {_grain_src(g, k)}' for k in g.grain)
-        joins.append(f'LEFT JOIN {existing} AS "o" ON {on}')
+        if not windowed:
+            on = " AND ".join(f'"o".{q(k)} = {_grain_src(g, k)}' for k in g.grain)
+            joins.append(f'LEFT JOIN {existing} AS "o" ON {on}')
         for i, lk in enumerate(g.links, start=1):
             if not lk.sticky:
                 continue
             via = links_by_key[lk.sticky]
             joins.append(f"LEFT JOIN {table('gold', via.dim)} AS \"od{i}\" ON "
-                         f'"od{i}".{q(via.dim_sk)} = "o".{q(via.key_col)}')
+                         f'"od{i}".{q(via.dim_sk)} = {loaded(via.key_col)}')
             vpairs = via.pairs or [(via.silver_col, via.dim_nk)]
             if g.append_only:
                 vunk = via.unknown_values or [via.unknown_value] * len(vpairs)
@@ -869,11 +1107,11 @@ def fact_select(d: Design, g: GTable, table=qt, extra_where: list[str] | None = 
                 if lk.dim_history and g.asof:
                     # The date picks the version; only a row without one holds what it had.
                     held[lk.key_col] += f' AND "{g.asof_src}".{q(g.asof)} IS NULL'
-    frozen = f'"o".{q(g.grain[0])} IS NOT NULL' if hold and g.append_only else None
+    frozen = f'{loaded(g.grain[0])} IS NOT NULL' if hold and g.append_only else None
 
     def keep(name: str, expr: str) -> str:
         cond = held.get(name) or frozen
-        return f'CASE WHEN {cond} THEN "o".{q(name)} ELSE {expr} END' if cond else expr
+        return f'CASE WHEN {cond} THEN {loaded(name)} ELSE {expr} END' if cond else expr
     for i, lk in enumerate(g.links, start=1):
         dk, uk = f"d{i}", f"u{i}"
         pairs = lk.pairs or [(lk.silver_col, lk.dim_nk)]
@@ -912,7 +1150,7 @@ def fact_select(d: Design, g: GTable, table=qt, extra_where: list[str] | None = 
             expr = f'COALESCE("d{i}".{q(dur)}, "u{i}".{q(dur)})' if d.unknown_member \
                 else f'"d{i}".{q(dur)}'
             if held.get(c.silver):          # moves together with its version key
-                expr = f'CASE WHEN {held[c.silver]} THEN "o".{q(c.name)} ELSE {expr} END'
+                expr = f'CASE WHEN {held[c.silver]} THEN {loaded(c.name)} ELSE {expr} END'
                 sel.append(f"{expr} AS {q(c.name)}")
                 continue
         elif c.role == "audit":
@@ -927,7 +1165,8 @@ def fact_select(d: Design, g: GTable, table=qt, extra_where: list[str] | None = 
     cols = [lk.key_col for lk in g.links] + [c.name for c in g.columns if c.role != "key"]
     where = fact_base_where(d, g) + list(extra_where or [])
     tail = f" WHERE {' AND '.join(where)}" if where else ""
-    return cols, (f"SELECT {', '.join(sel)} FROM {table('silver', g.silver)} AS \"s\" "
+    source = source or table("silver", g.silver)
+    return cols, (f"SELECT {', '.join(sel)} FROM {source} AS \"s\" "
                   f"{' '.join(joins)}{tail}")
 
 
@@ -941,8 +1180,12 @@ def fact_load(d: Design, g: GTable) -> Stmt:
                                text=c.ctype.base == "varchar")
                           for c in g.columns if c.silver and not c.expr
                           and c.role not in ("date_key", "durable"))
-    extra = [f"NOT EXISTS (SELECT 1 FROM {tgt} AS \"f\" WHERE {on})"] if on else []
-    cols, select = fact_select(d, g, extra_where=extra)
+    new = f"NOT EXISTS (SELECT 1 FROM {tgt} AS \"f\" WHERE {on})" if on else None
+    extra, source = ([new] if new else []), None
+    if new and g.grain:
+        # The grain is all on "s", so loaded rows drop out before any dimension is joined.
+        extra, source = [], f'(SELECT "s".* FROM {qt("silver", g.silver)} AS "s" WHERE {new})'
+    cols, select = fact_select(d, g, extra_where=extra, source=source)
     return Stmt(f"gold.{g.name} append",
                 f"INSERT INTO {tgt} ({', '.join(q(c) for c in cols)}) {select}")
 
@@ -986,6 +1229,35 @@ def fact_upsert(d: Design, g: GTable) -> list[Stmt]:
                  f"{', '.join(q(n) + ' = ' + sc(n) for n in names)}")]
 
 
+RELOAD_FROM, RELOAD_TO = "DATE '0001-01-01'", "DATE '0001-01-02'"
+
+
+def fact_reload(d: Design, g: GTable) -> list[Stmt]:
+    """Bring the loaded rows of a date range back in line with silver, whatever the compare
+    window or append-only setting says, and add missing ones. Nothing is deleted. The range is
+    two marker dates that the caller swaps for real ones (see ops.py)."""
+    if not g.reload_date:
+        return []
+    src, col = g.reload_date
+    header = "".join(f' LEFT JOIN {qt("silver", j.silver)} AS "h" ON '
+                     + " AND ".join(f'"h".{q(a)} = "{j.src}".{q(b)}' for a, b in j.on)
+                     for j in g.joins if j.alias == "h") if src == "h" else ""
+    rows = (f'(SELECT "s".* FROM {qt("silver", g.silver)} AS "s"{header} WHERE '
+            f'CAST("{src}".{q(col)} AS DATE) BETWEEN {RELOAD_FROM} AND {RELOAD_TO})')
+    whole = replace(g, window_days=None, append_only=False)
+    tgt = qt("gold", g.name)
+    names = _fact_value_columns(g)
+    on = " AND ".join(f'"t".{q(k)} = "s".{q(k)}' for k in g.grain)
+    out = []
+    if fact_changed(g, "t", "s"):
+        _, select = fact_select(d, whole, existing=tgt, source=rows)
+        out.append(Stmt(f"gold.{g.name} reload a date range",
+                        f"MERGE INTO {tgt} AS \"t\" USING ({select}) AS \"s\" ON {on} "
+                        f"WHEN MATCHED AND ({fact_changed(g, 't', 's')}) THEN UPDATE SET "
+                        f"{', '.join(q(n) + ' = ' + sc(n) for n in names)}"))
+    return out
+
+
 def gone_rows_where(g: GTable, alias: str, table=qt) -> str:
     """Loaded rows whose source row is gone. An empty source is read as a failed extract,
     never as "everything was deleted"."""
@@ -1010,13 +1282,31 @@ def fact_zero_missing(g: GTable) -> list[Stmt]:
                  f"THEN UPDATE SET {', '.join(q(c) + ' = 0' for c in g.zero_missing)}")]
 
 
+def fact_delete_filtered(d: Design, g: GTable, table=qt, target: str | None = None
+                         ) -> list[Stmt]:
+    """Loaded rows that a filter rule now removes. A rebuild would not have them. A row that
+    is only absent from bronze is left to the rules for missing rows. Snapshot facts that keep
+    a row per load date keep their history."""
+    if not g.grain or g.grain_expr:
+        return []
+    s = d.view(g.silver)
+    keys = filtered_keys(s, g.grain, table)
+    if not keys:
+        return []
+    on = " AND ".join(f'"t".{q(k)} = "s".{q(k)}' for k in g.grain)
+    return [Stmt(f"gold.{g.name} remove filtered rows",
+                 f'MERGE INTO {target or qt("gold", g.name)} AS "t" USING ({keys}) AS "s" '
+                 f"ON {on} WHEN MATCHED THEN DELETE")]
+
+
 def gold_loads(d: Design) -> list[tuple[GTable, list[Stmt]]]:
     """Dimensions first, then facts and bridges."""
     out = [(g, dim_loads(d, g)) for g in d.gold if g.is_dim]
     if d.audit_dim:
         out.insert(0, (GTable(key="#audit", kind="audit", name="dim_audit", silver="",
                               columns=[]), [audit_insert()]))
-    out += [(g, fact_upsert(d, g) + fact_zero_missing(g) + [fact_load(d, g)])
+    out += [(g, fact_upsert(d, g) + fact_delete_filtered(d, g) + fact_zero_missing(g) +
+             [fact_load(d, g)])
             for g in d.gold if not g.is_dim]
     return out
 
