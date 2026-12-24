@@ -238,6 +238,11 @@ def test_masks_and_who_sees_the_real_value():
     # choosing "not personal" later takes the mask off again
     later = script(columns=[col("PersonalEmail", "not_personal")])
     assert "ALTER COLUMN [personal_email] DROP MASKED" in later
+    # SQL Server checks DROP MASKED even when the IF is false, so it must run as text
+    assert "EXEC(N'ALTER TABLE [gold].[dim_customer] ALTER COLUMN [personal_email] DROP MASKED;')" in later
+    for t in (text, later):
+        assert t.count("sys.masked_columns") == t.count("AND is_masked = 1)") > 0
+    assert "IF ERROR_NUMBER() <> 16007 THROW;" in later
     assert "ADD MASKED" not in later
 
 

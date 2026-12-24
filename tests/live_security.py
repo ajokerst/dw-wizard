@@ -149,8 +149,18 @@ def run_security(args, master, failures: list[str]) -> None:
             finally:
                 con.execute("REVERT")
 
+            def listed(when):
+                """What the server says about masks."""
+                for r in rows("SELECT OBJECT_NAME(object_id), name, is_masked, masking_function "
+                              "FROM sys.masked_columns WHERE OBJECT_SCHEMA_NAME(object_id) = "
+                              "'gold'"):
+                    if r[1] in ("status", "full_name"):
+                        print(f"  masks {when}: {r[0]}.{r[1]} is_masked={r[2]} {r[3]}")
+
+            listed("before encryption")
             write(2)
             code, said = tool("deploy", "--yes")
+            listed("after encryption")
             check("encrypt an existing column", code == 0, said)
             code, said = tool("load")
             check("load with encryption", code == 0, said)
@@ -168,7 +178,8 @@ def run_security(args, master, failures: list[str]) -> None:
             check("choices taken back", code == 0, said)
             check("no policy left",
                   rows("SELECT COUNT(*) FROM sys.security_policies") == [(0,)])
-            check("no mask left", rows("SELECT COUNT(*) FROM sys.masked_columns") == [(0,)])
+            check("no mask left", rows("SELECT COUNT(*) FROM sys.masked_columns "
+                                       "WHERE is_masked = 1") == [(0,)])
             check("sales sees names", ("Bob",) in rows(names, "amy"), rows(names, "amy"))
         except Exception as e:
             check("stopped", False, f"{type(e).__name__}: {e}")

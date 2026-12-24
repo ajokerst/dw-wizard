@@ -626,6 +626,7 @@ def main() -> int:
     ap.add_argument("--server", default="localhost")
     ap.add_argument("--database", default="dw_wizard_check")
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--security", action="store_true", help="only privacy and access")
     args = ap.parse_args()
 
     if not re.fullmatch(r"[A-Za-z0-9_]+", args.database):
@@ -633,6 +634,14 @@ def main() -> int:
         return 2
     db = args.database
     master = connect(args.server, "master", autocommit=True)
+    if args.security:
+        from live_security import run_security
+        found: list[str] = []
+        run_security(args, master, found)
+        master.close()
+        print("\n".join(["", "FAILURES:", *(f" - {f}" for f in found)]) if found
+              else "\nSecurity check passed")
+        return 1 if found else 0
     master.execute(f"IF DB_ID(N'{db}') IS NOT NULL BEGIN ALTER DATABASE [{db}] SET SINGLE_USER "
                    f"WITH ROLLBACK IMMEDIATE; DROP DATABASE [{db}]; END")
     master.execute(f"CREATE DATABASE [{db}]")

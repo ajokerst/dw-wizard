@@ -1,2 +1,2 @@
 """DW Wizard: design, test and generate a medallion data warehouse."""
-__version__ = "0.13.2"
+__version__ = "0.13.3"
