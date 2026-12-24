@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.3 - 2026-12-24
+
+### Fixed
+
+- On SQL Server the security script could stop with "does not have a data masking function" when a
+  column was encrypted in an existing warehouse: SQL Server checks that statement even when the
+  condition around it is false. It now runs only when there is a mask to remove. When it stopped,
+  people saw nothing rather than too much.
+
 ## 0.13.2 - 2026-12-24
 
 ### Added

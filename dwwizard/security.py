@@ -794,10 +794,9 @@ END;""")
     out.append("-- 3. Take the old row filter down (it is rebuilt below).\n"
                + "\n".join(_drop_filters(pl)))
 
-    unmasked = [f"IF EXISTS (SELECT 1 FROM sys.masked_columns WHERE object_id = "
-                f"OBJECT_ID({_s('gold.' + table)}) AND name = {_s(column)})\n"
-                + _around_indexes(d, table, column,
-                                  f"ALTER TABLE {obj(table)} ALTER COLUMN {_b(column)} DROP MASKED;")
+    unmasked = [f"IF {_masked(table, column)}\nBEGIN\n"
+                + _around_indexes(d, table, column, _unmask(
+                    f"ALTER TABLE {obj(table)} ALTER COLUMN {_b(column)} DROP MASKED;")) + "\nEND;"
                 for table, column in pl.candidates if (table, column) not in pl.masks]
     if unmasked:
         out.append("-- Masks that are no longer wanted.\n" + "\n".join(unmasked))
@@ -815,8 +814,7 @@ END;""")
         ct = types.get((table, column))
         fn = "email()" if pl.mask_kind[(table, column)] == "email" and ct is not None \
             and ct.base == "varchar" else "default()"
-        lines.append(f"IF NOT EXISTS (SELECT 1 FROM sys.masked_columns WHERE object_id = "
-                     f"OBJECT_ID({_s('gold.' + table)}) AND name = {_s(column)})\n"
+        lines.append(f"IF NOT {_masked(table, column)}\n"
                      + _around_indexes(d, table, column, f"ALTER TABLE {obj(table)} ALTER COLUMN "
                                        f"{_b(column)} ADD MASKED WITH (FUNCTION = '{fn}');"))
     if lines:
@@ -875,8 +873,7 @@ END;""")
         for o in pl.tables[r.id]:
             guards = [there(o)]
             guards += [f"COLUMNPROPERTY(OBJECT_ID({_s('gold.' + tb)}), {_s(c)}, 'ColumnId') > 0 "
-                       f"AND EXISTS (SELECT 1 FROM sys.masked_columns WHERE object_id = "
-                       f"OBJECT_ID({_s('gold.' + tb)}) AND name = {_s(c)})"
+                       f"AND {_masked(tb, c)}"
                        for tb, c in pl.masks
                        if tb == o or (o.endswith("_current") and tb == o[:-8])]
             if o in pl.filtered:
@@ -938,6 +935,19 @@ def _drop_filters(pl: Plan) -> list[str]:
          for o in pl.objects]
 
 
+def _masked(table: str, column: str) -> str:
+    """The view has an is_masked flag, so the flag is asked too, not only the row."""
+    return (f"EXISTS (SELECT 1 FROM sys.masked_columns WHERE object_id = "
+            f"OBJECT_ID({_s('gold.' + table)}) AND name = {_s(column)} AND is_masked = 1)")
+
+
+def _unmask(statement: str) -> str:
+    """SQL Server checks DROP MASKED even inside an IF that is false (error 16007 on a column
+    that never had a mask), so it runs as text, only when the IF is true."""
+    return (f"BEGIN TRY\n    EXEC({_s(statement)});\nEND TRY\nBEGIN CATCH\n"
+            "    IF ERROR_NUMBER() <> 16007 THROW;\nEND CATCH;")
+
+
 def _around_indexes(d, table: str, column: str, statement: str) -> str:
     """A mask cannot be put on (or taken off) an indexed column: drop the index, rebuild it."""
     from .output import index_statements
@@ -947,7 +957,7 @@ def _around_indexes(d, table: str, column: str, statement: str) -> str:
         if m and m[2] == table and _b(column) in m[3]:
             found.append((m[1], sql))
     if not found:
-        return f"    {statement}"
+        return "    " + statement.replace("\n", "\n    ")
     lines = [f"DROP INDEX IF EXISTS {name} ON [gold].{_b(table)};" for name, _ in found] \
         + [statement] + [sql for _, sql in found]
     return "BEGIN\n" + "\n".join("    " + x.replace("\n", "\n    ") for x in lines) + "\nEND;"
