@@ -17,6 +17,7 @@ gets has been executed at least once on DuckDB.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 
 from sqlglot import exp, parse_one
@@ -1030,6 +1031,14 @@ def dim_date_select(target: str, start: int | None = None, end: int | None = Non
                     with_unknown: bool = True) -> str:
     """SELECT producing every dim_date row (plus the -1 unknown row) for one target."""
     a, b = _date_range(start, end)
+    # One digit table per decimal place, so the numbers always reach the last day.
+    last = (date.fromisoformat(b) - date.fromisoformat(a)).days
+    places = "abcdefg"[:max(5, len(str(last)))]
+    offset = " + ".join(f"{p}.v" + (f" * {10 ** i}" if i else "") for i, p in enumerate(places))
+    # SQL Server may add the days before it filters, so numbers past the end must not overflow.
+    step = offset if len(places) == 5 else f"CASE WHEN {offset} <= {last} THEN {offset} END"
+    digits = "\n    CROSS JOIN ".join(
+        f"(VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS {p}(v)" for p in places)
     unknown = ("SELECT -1 AS date_key, NULL AS full_date, NULL AS year, NULL AS quarter, "
                "NULL AS month, 'Unknown' AS month_name, NULL AS day_of_month, "
                "NULL AS day_of_week, 'Unknown' AS day_name, NULL AS is_weekend\nUNION ALL\n")
@@ -1053,14 +1062,10 @@ def dim_date_select(target: str, start: int | None = None, end: int | None = Non
     CAST(CASE WHEN DATEDIFF(DAY, CAST('19000101' AS DATE), dt) % 7 >= 5 THEN 1 ELSE 0 END AS BIT)
         AS is_weekend
 FROM (
-    SELECT DATEADD(DAY, a.v + b.v * 10 + c.v * 100 + d.v * 1000 + e.v * 10000,
+    SELECT DATEADD(DAY, {step},
                    CAST('{a}' AS DATE)) AS dt
-    FROM (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS a(v)
-    CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS b(v)
-    CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS c(v)
-    CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS d(v)
-    CROSS JOIN (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) AS e(v)
-    WHERE a.v + b.v * 10 + c.v * 100 + d.v * 1000 + e.v * 10000
+    FROM {digits}
+    WHERE {offset}
           <= DATEDIFF(DAY, CAST('{a}' AS DATE), CAST('{b}' AS DATE))
 ) AS days"""
     elif target == "spark":

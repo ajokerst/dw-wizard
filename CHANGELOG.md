@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- On SQL Server, Azure SQL and Fabric the calendar table stopped after 100,000 days. With a
+  placeholder date such as 1753-01-01 in the data it ended in 2026 instead of 2035.
+
 ## 0.8.0 - 2026-12-23 - First public version
 
 ### Fixed
